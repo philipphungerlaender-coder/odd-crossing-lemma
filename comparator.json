@@ -1,0 +1,23 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OddCrossing.independentOddCrossingNumber_le",
+    "OddCrossing.crossing_lemma",
+    "OddCrossing.crossing_lemma_constant",
+    "OddCrossing.crossing_lemma_bipartite",
+    "OddCrossing.localForm_nonsingular",
+    "OddCrossing.crossing_lemma_min_degree",
+    "OddCrossing.crossing_lemma_min_degree_bipartite",
+    "OddCrossing.crossing_lemma_large_fraction",
+    "OddCrossing.min_degree_bound",
+    "OddCrossing.min_degree_bound_bipartite",
+    "OddCrossing.regular_bound",
+    "OddCrossing.regular_bound_bipartite"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

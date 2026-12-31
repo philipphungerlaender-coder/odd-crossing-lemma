@@ -1,0 +1,914 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,enumitem,booktabs,tikz,xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={A crossing lemma with constant 8/135 for the independent odd crossing number},pdfauthor={Philipp Hungerländer},pdfkeywords={crossing lemma, independent odd crossing number, minimum degree, regular graph, bipartite graph, tournament, Lean 4, formal proof}}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\cU}{\mathcal U}\newcommand{\cF}{\mathcal F}\newcommand{\cG}{\mathcal G}\newcommand{\cH}{\mathcal H}\newcommand{\cE}{\mathcal E}\newcommand{\cW}{\mathcal W}
+\newcommand{\cM}{\mathcal M}\newcommand{\cT}{\mathcal T}\newcommand{\cZ}{\mathcal Z}
+\newcommand{\file}[1]{\texttt{#1}}
+\newcommand{\br}[1]{\langle#1\rangle}
+\DeclareMathOperator{\crn}{cr}
+\DeclareMathOperator{\iocr}{iocr}
+\DeclareMathOperator{\corank}{corank}
+\DeclareMathOperator{\rk}{rk}
+\DeclareMathOperator{\adj}{adj}
+\newtheorem{theorem}{Theorem}\newtheorem{corollary}[theorem]{Corollary}\newtheorem{lemma}[theorem]{Lemma}\newtheorem{proposition}[theorem]{Proposition}
+\setlength{\emergencystretch}{2em}
+\title{A crossing lemma with constant $\frac8{135}$\\ for the independent odd crossing number}
+\author{Philipp Hungerländer\\[6pt]
+\normalsize Department of Mathematics, University of Klagenfurt, Austria\\
+\normalsize \texttt{philipp.hungerlaender@aau.at}\\[4pt]
+\normalsize Anexia Holding GmbH, Klagenfurt, Austria\\
+\normalsize \texttt{phungerlaender@anexia.com}}
+\date{31 December 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent The independent odd crossing number of a graph is the smallest number of pairs of edges that have no common endpoint and cross an odd number of times, taken over all drawings of the graph in the plane. It is at most the crossing number. We prove that it is at least $\frac8{135}\,\frac{e^3}{n^2}\bigl(1-\frac{3n}{2e-15n}\bigr)$ for every simple graph with $n\ge1$ vertices and $e\ge9n$ edges. Nie recently proved such a bound with the constant~$\frac1{18}$. If $\frac en$ is sufficiently large and every degree is at least $t$ times the average degree, where $0<t\le1$, then every constant below $\frac t{16}$ is possible. So for regular graphs we get every constant below~$\frac1{16}$. We also prove analogous bounds for bipartite graphs. By a transfer theorem of Nie such bounds follow if a certain bilinear form is nonsingular for every tournament. For the first bound we have to show this for polynomials of degree at most~$3$ in one of the two variables. We prove two gluing theorems that reduce the form of a tournament to forms of smaller degree on two halves of the vertex set and to a pairing between the two halves. Then we show that in this case every tournament with at least six vertices has a halving for which the pairing is nonsingular. This follows from two theorems about the parity of the number of certain partitions of the vertices of a tournament. One of them is due to Schulze, the other one is new, as far as we know. For the second bound we split the star of every vertex into overlapping pieces that all have the same odd number of edges. Then a theorem of Schaefer and \v Stefankovi\v c about the form is sufficient. All theorems and corollaries are proved formally in Lean~4. The author directed the work, and a large language model developed most of the arguments and wrote the new parts of the formal proof; see the disclosure before the appendices.
+\end{abstract}
+
+\section{Introduction}
+All graphs in this paper are finite and simple. In a drawing of a graph in the plane, the vertices are distinct points, and the edges are arcs that contain no vertices except their endpoints. The interiors of two edges have at most finitely many common points, the two edges cross at each of them, and no three edges cross at the same point. Edges with a common endpoint may cross, and two edges may cross several times. Two edges are \emph{independent} if they have no common endpoint. For a drawing $D$ let $w(D)$ be the number of unordered pairs of independent edges that cross an odd number of times. The \emph{independent odd crossing number} $\iocr(G)$ is the minimum of $w(D)$ over all drawings $D$ of~$G$.
+
+Two independent edges that cross an odd number of times cross at least once, and the sum of the signs of their crossings is odd and therefore not~$0$. So $\iocr(G)$ is a lower bound for the crossing number $\crn(G)$, for the pair crossing number, the odd crossing number and the algebraic crossing number, and for the versions of these numbers that do not count crossings of edges with a common endpoint, see the survey~\cite{S}. All lower bounds in this paper hold for each of these numbers.
+
+The crossing lemma~\cite{ACNS,L} says that $\crn(G)\ge k\,\frac{e^3}{n^2}$ with a constant $k>0$ for all graphs with $n$ vertices and $e\ge4n$ edges. For sufficiently large $\frac en$ every constant $k<\frac2{27}$ is possible~\cite{H}. For the independent odd crossing number, Uyar~\cite{U} proved the constant $\frac1{39.065}$ for $e\ge100n$, and Alm\'asi and T\'oth~\cite[Theorem~3]{AT} proved $\frac1{35}$ for $e\ge77n$. Nie~\cite[Theorem~1.1]{Ni} proved that
+\begin{equation}\label{nie}
+\iocr(G)\ \ge\ \frac{e^3}{18n^2}\Bigl(1-\frac3{2(c-6)}\Bigr),\qquad c=\frac en\ge12,
+\end{equation}
+for all graphs with $n\ge1$ vertices, and that $\iocr(G)\ge\frac{e^3}{36m_1m_2}\bigl(1-\frac{3m_2}e\bigr)$ for bipartite graphs whose classes have $m_1\ge1$ and $m_2$ vertices if $e\ge12m_1$. Our first theorem has larger constants.
+\begin{theorem}\label{main}
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item Let $G$ be a graph with $n\ge1$ vertices and $e$ edges, and let $c=\frac en\ge9$. Then
+\[
+\iocr(G)\ \ge\ \frac{8\,e^3}{135\,n^2}\Bigl(1-\frac3{2c-15}\Bigr).
+\]
+\item Let $G$ be a bipartite graph with $e$ edges whose classes have $m_1\ge1$ and $m_2$ vertices, and let $e\ge15m_1$. Then
+\[
+\iocr(G)\ \ge\ \frac{4\,e^3}{135\,m_1m_2}\Bigl(1-\frac{3m_2}e\Bigr).
+\]
+\end{enumerate}
+\end{theorem}
+So for large $\frac en$ every constant below $\frac8{135}$ is possible for all graphs. For $\frac en\ge12$, where \eqref{nie} holds, the bound in (a) is larger than \eqref{nie} if and only if $\frac en>\frac{27}2$. Since $m_1m_2\le\frac{n^2}4$, part (b) gives every constant below $\frac{16}{135}$ for bipartite graphs if we compare with~$\frac{e^3}{n^2}$. We have $\frac1{18}=\frac34\cdot\frac2{27}$ and $\frac8{135}=\frac45\cdot\frac2{27}$.
+
+\paragraph{Graphs with large minimum degree.} If no degree is much smaller than the average degree~$\frac{2e}n$, larger constants are possible.
+\begin{theorem}\label{mindeg}
+Let $0<t\le1$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item For every $k<\frac t{16}$ there is a number $c_0$ such that
+\[
+\iocr(G)\ \ge\ k\,\frac{e^3}{n^2}
+\]
+for every graph $G$ with $n\ge1$ vertices and $e\ge c_0n$ edges in which every vertex has degree at least $t\cdot\frac{2e}n$.
+\item For every $k<\frac t{32}$ there is a number $c_0$ such that
+\[
+\iocr(G)\ \ge\ k\,\frac{e^3}{m_1m_2}
+\]
+for every bipartite graph $G$ with classes $V_1$ and $V_2$ of $m_1\ge1$ and $m_2\ge1$ vertices and with $e\ge c_0\max(m_1,m_2)$ edges in which every vertex in $V_1$ has degree at least $t\cdot\frac e{m_1}$.
+\end{enumerate}
+\end{theorem}
+There is no condition on the largest degree, and in (b) there is no condition on the degrees in~$V_2$. For $t>\frac{128}{135}$ we can choose $k$ larger than $\frac8{135}$ in (a) and larger than $\frac4{135}$ in (b). For the crossing number itself the results in~\cite{H} are stronger: there every constant below $\frac2{27}$ is possible in (a) for all graphs, and every constant below $\frac1{27}$ is possible in (b) for all bipartite graphs, without a condition on the degrees. The same constants are possible for the pair crossing number if edges with a common endpoint do not cross, and for the odd crossing number if two edges with a common endpoint always cross an even number of times, see~\cite[Section~8, Remark~3]{H}.
+
+In (a) it is not necessary that all degrees are large.
+\begin{theorem}\label{fraction}
+Let $t>0$, $0<m\le1$ and $k<\frac{tm^2}{16}$. There is a number $c_0$ such that $\iocr(G)\ge k\,\frac{e^3}{n^2}$ for every graph $G$ with $n\ge1$ vertices and $e\ge c_0n$ edges in which the vertices of degree at least $t\cdot\frac{2e}n$ have degree sum at least~$m\cdot2e$.
+\end{theorem}
+For $m=1$ and $t\le1$ this contains Theorem~\ref{mindeg}(a). If we also use the largest degree, we get an explicit bound.
+\begin{theorem}\label{explicit}
+Let $G$ be a graph with $n$ vertices and $e\ge1$ edges, and let $c=\frac en$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item If all degrees are between $\delta$ and $\Delta$, then
+\[
+\iocr(G)\ \ge\ \frac{\delta e^2}{32n}-\frac9{16}\,\Delta e\ =\ \frac{e^3}{16n^2}\Bigl(\frac\delta{2c}-\frac{9\Delta}{c^2}\Bigr).
+\]
+\item If $G$ is bipartite with classes $V_1$ and~$V_2$, $|V_2|=m_2$, and all degrees in $V_1$ are between $\delta$ and $\Delta$, then
+\[
+\iocr(G)\ \ge\ \frac{(\delta-4)\,e^2}{32m_2}-\frac{(\Delta-1)\,e}2 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{corollary}\label{regular}
+Let $G$ be a regular graph with $n$ vertices and $e\ge1$ edges, and let $c=\frac en$. Then
+\[
+\iocr(G)\ \ge\ \frac{e^3}{16n^2}\Bigl(1-\frac{18}c\Bigr),\qquad\text{and}\qquad\iocr(G)\ \ge\ \frac{e^3}{8n^2}\Bigl(1-\frac{10}c\Bigr)\quad\text{if $G$ is bipartite.}
+\]
+\end{corollary}
+\begin{proof}
+All degrees are~$2c$. The first inequality is Theorem~\ref{explicit}(a) for $\delta=\Delta=2c$. If $G$ is bipartite, both classes have $\frac n2$ vertices, and Theorem~\ref{explicit}(b) gives $\frac{(2c-4)e^2}{16n}-\frac{(2c-1)e}2\ge\frac{e^3}{8n^2}-\frac{5e^2}{4n}$.
+\end{proof}
+The first bound is larger than the one in Theorem~\ref{main}(a) for $c\ge320$.
+
+\paragraph{Tournaments.} The proofs use a transfer theorem of Nie. It reduces lower bounds for $\iocr$ to a statement about tournaments, which we explain now. A \emph{tournament} $T$ on a finite set $P$ of vertices contains exactly one of the arcs $p\to q$ and $q\to p$ for any two vertices $p\ne q$. For every vertex $p$ we take a variable~$x_p$, and we work over the field $K$ of rational functions in these variables over the field $\F$ with two elements. So $1+1=0$ in all calculations. For $p\in P$ let
+\[
+c_p=c^P_p=\prod_{q\in P\setminus\{p\}}\frac1{x_p+x_q}.
+\]
+For integers $A,B\ge0$ let $S_{A,B}$ be the space of all polynomials $f(x,y)$ over $K$ of degree less than $A$ in $x$ and less than $B$ in~$y$. Its dimension is~$AB$. If $|P|=A+B+1$, then the \emph{form of $T$} on $S_{A,B}$ is
+\begin{equation}\label{form}
+\Phi_T(f,f')=\sum_{p\to q}c_pc_q\,(x_p+x_q)\,f(x_p,x_q)\,f'(x_q,x_p).
+\end{equation}
+The sum extends over all arcs of~$T$. We call the form \emph{nonsingular} if $f=0$ is the only element of $S_{A,B}$ with $\Phi_T(f,f')=0$ for all $f'\in S_{A,B}$. Schulze conjectured that the form is nonsingular for all $A$, $B$ and all tournaments~\cite[Conjecture~D]{Sch}. Schaefer and \v Stefankovi\v c~\cite[Theorem~3]{SS} proved this for $|A-B|\le1$, and Schulze~\cite[Theorem~1.1]{Sch} proved it for tournaments with at least five vertices if $\min(A,B)\le3$ or $|A-B|\le2$. For tournaments with at most $21$ vertices he proved it, partly with a computer, also for $\min(A,B)=4$ and for $\min(A,B)=5$~\cite[Theorem~1.2 and Corollary~1.4]{Sch}. For $\min(A,B)=4$ he proved it for some infinite families of tournaments~\cite[Theorems~1.8 and~1.9]{Sch}, and for transitive tournaments he proved it for all $A$ and~$B$~\cite[Theorem~6.1]{Sch}. He notes that for $\min(A,B)=4$ the case of an arbitrary tournament with at least $22$ vertices remained open. We prove the case $\min(A,B)=4$ for all tournaments.
+\begin{theorem}\label{tour}
+For every $B\ge0$ the form of every tournament on $B+5$ vertices is nonsingular on $S_{4,B}$.
+\end{theorem}
+If we exchange $x$ and $y$ and reverse all arcs, we get the same statement for $S_{B,4}$.
+
+If the forms are nonsingular on $S_{q,B}$ for a fixed number $q$ and all~$B$, then Nie's theorem gives every constant below $\frac{2q}{27(q+1)}$ for all graphs. This is $\frac1{18}$ for $q=3$ and $\frac8{135}$ for $q=4$, and it tends to $\frac2{27}$ as $q\to\infty$. So Schulze's conjecture implies every constant below $\frac2{27}$. Nie notes that a proof of the conjecture would give both full families of linear inequalities, which are known for the crossing number from~\cite{H}, for the independent odd crossing number~\cite[Section~2]{Ni}. For Theorem~\ref{mindeg} we only need the case $A=B$, which is a part of the theorem of Schaefer and \v Stefankovi\v c. In another preprint~\cite{Sch2} Schulze uses a similar lemma about tournaments to determine the crossing number and the independent odd crossing number of all complete tripartite graphs.
+
+\paragraph{About the proof of Theorems~\ref{main} and~\ref{tour}.} In Section~\ref{sec:transfer} we deduce Theorem~\ref{main} from Theorem~\ref{tour}. In Sections~\ref{sec:form} to~\ref{sec:glue} we divide the vertices of a tournament into two parts and choose the variables of one part close to each other. If the number of the vertices is odd, one vertex stays outside of both parts. The result is a gluing theorem in two versions, Theorem~\ref{glue}. It is not restricted to $A=4$. It says that the form of a tournament is nonsingular if two forms of smaller degree and a pairing between the two parts are nonsingular. For $A=4$ the two smaller forms belong to the case $A=2$, which is easy. In Section~\ref{sec:halving} we show that the pairing is nonsingular if certain determinants over $\F$ are equal to~$1$. Section~\ref{sec:parity} proves that there are partitions with this property, because a suitable number of partitions is not divisible by~$4$. For this we count directed paths and use the theorem of R\'edei that the number of Hamiltonian paths of a tournament is odd.
+
+\paragraph{About the proof of Theorem~\ref{mindeg}.} For bipartite graphs, Nie's theorem needs a condition only at the vertices of one class. If all vertices in this class have degree $2q+1$, where $q$ is a parameter of the bound, then this is the case $A=B$. In a general graph the degrees are different. Therefore we replace every vertex $v$ of degree $d_v$ by $d_v$ new vertices, the pieces of~$v$. Each of them is adjacent to $2q+1$ consecutive neighbors of $v$ in a cyclic order, where $2q+1$ is at most the smallest degree. Then every edge at $v$ belongs to $2q+1$ pieces of~$v$, for all vertices $v$, whatever their degrees are. The old vertices form the second class. We draw the pieces close to~$v$, so that independent edges cross as in the drawing of~$G$. Edges with a common endpoint give an error term. It has smaller order if the degrees are not much larger than~$\frac en$, and a few vertices with very large degrees are treated separately. This is done in Sections~\ref{sec:split} and~\ref{sec:large}. Splitting a vertex into several vertices inside a small disk is a known technique. For example, Uyar uses it in the proof of~\cite[Theorem~1.3]{U}, where every edge at the vertex goes to exactly one of the new vertices. Here the pieces overlap, so that all of them have the same odd degree and every edge at $v$ belongs to the same number of pieces.
+
+For regular graphs every constant below $\frac1{16}$ also follows directly from Nie's theorem. Let $\varepsilon>0$ be small. We choose a random partition of the vertices into two classes of about the same size. A vertex has about $\frac en$ neighbors in the other class. We delete the few vertices of the first class that have fewer than $(1-\varepsilon)\frac en$ neighbors in the second class, and we keep the same odd number of edges, just below this bound, at every other vertex of the first class. If every degree is at least $t\cdot\frac{2e}n$, the same argument with $(1-\varepsilon)t\,\frac en$ gives every constant below~$\frac{t^3}{16}$. We replace the random partition by a splitting of the stars. In this way all edges are used, and we get every constant below~$\frac t{16}$.
+
+\paragraph{Formal proof.} All theorems and corollaries in this paper and the inequality $\iocr(G)\le\crn(G)$ are proved formally in Lean~4, see Section~\ref{sec:lean}. The following parts are not in the formal proof: the inequalities between $\iocr$ and the other variants of the crossing number, the comparisons with earlier work, the comparisons of constants (for $t>\frac{128}{135}$ after Theorem~\ref{mindeg} and for $c\ge320$ after Corollary~\ref{regular}), the constant $\frac{2q}{27(q+1)}$ for other values of~$q$ after Theorem~\ref{tour}, the remarks on random partitions in the last paragraph about Theorem~\ref{mindeg}, Lemma~\ref{basic}(c), Proposition~\ref{cluster}, Lemma~\ref{half} and Section~\ref{sec:rem}. Lemmas~\ref{draw} and~\ref{large} have a slightly different form in Lean, see (4) and~(5) in Section~\ref{sec:lean}. We also give complete proofs of Nie's transfer theorem and of the case $A=B$ in the appendix.
+
+\section{From tournaments to crossings}\label{sec:transfer}
+\begin{theorem}[Nie {\cite[Theorem~2.1]{Ni}}]\label{transfer}
+Let $p,q\ge1$ be integers. Let $H$ be a bipartite graph with $e_H$ edges whose classes $V_1$ and $V_2$ have $a$ and $b$ vertices, and let $p<a$ or $q<b$. Assume that for every $d\ge q+2$ that is the degree of a vertex in~$V_1$, the form of every tournament on $d$ vertices is nonsingular on~$S_{q,d-q-1}$. Then
+\[
+\iocr(H)\ \ge\ pq\,\bigl(e_H-(q+1)a-(p+1)b+(p+1)(q+1)\bigr).
+\]
+\end{theorem}
+A proof is in Appendix~\ref{app:transfer}.
+
+\begin{proof}[Proof of Theorem~\ref{main} from Theorem~\ref{tour}]
+We follow Nie's proof of~\cite[Theorem~1.1]{Ni} in both parts, with $q=4$ instead of $q=3$. By Theorem~\ref{tour} the assumption of Theorem~\ref{transfer} on the tournaments holds for $q=4$. So
+\begin{equation}\label{line}
+\iocr(H)\ \ge\ 4p\,\bigl(e_H-5a-(p+1)b\bigr)
+\end{equation}
+for every bipartite graph $H$ with $e_H$ edges and classes of $a$ and $b$ vertices, and for every integer $p\ge1$. If $p\ge a$ and $4\ge b$, this is true because $e_H\le ab\le4a$, so the right-hand side is not positive. We will also use that
+\begin{equation}\label{floor}
+p\,(2z-p-1)=z(z-1)+(z-p)(1-z+p)\ \ge\ z(z-1)\qquad\text{for }z\ge1,\ p=\lfloor z\rfloor.
+\end{equation}
+
+(a) Let $D$ be a drawing of $G$ with $w(D)=\iocr(G)$. Let $\beta=\frac{15}{2c}$ and $\alpha=1-\beta$. We put every vertex into the first class with probability $\alpha$ and into the second class with probability $\beta$, independently of the other vertices, and we keep the edges between the two classes. An edge is kept with probability $2\alpha\beta$, and two independent edges are both kept with probability $(2\alpha\beta)^2$. We apply \eqref{line} to the remaining graph and its drawing and take expected values. Let $z=\frac{2\alpha c}3=\frac{2c-15}3$. Then $\frac{5\alpha}\beta=z$, and for every $p\ge1$ we get
+\[
+4\alpha^2\beta^2\,w(D)\ \ge\ 4p\,\bigl(2\alpha\beta e-5\alpha n-(p+1)\beta n\bigr)\ =\ 4\beta n\,p\,(3z-z-p-1).
+\]
+Since $c\ge9$, we have $z\ge1$. For $p=\lfloor z\rfloor$ the inequality \eqref{floor} gives
+\[
+w(D)\ \ge\ \frac{n\,z(z-1)}{\alpha^2\beta}\ =\ n\cdot\frac{4c^2}9\cdot\frac{2c}{15}\,\Bigl(1-\frac1z\Bigr)\ =\ \frac{8\,e^3}{135\,n^2}\Bigl(1-\frac3{2c-15}\Bigr).
+\]
+
+(b) Let $D$ be a drawing of $G$ with $w(D)=\iocr(G)$, and let $z=\frac e{3m_2}$. If $z<1$, then the right-hand side is negative. Let $z\ge1$ and $\beta=\frac{15m_1}e\le1$. We keep all vertices of the first class, and we keep every vertex of the second class with probability~$\beta$, independently of the other vertices. Two independent edges are both kept with probability~$\beta^2$. Since $\beta e=15m_1$ and $10m_1=2z\beta m_2$, we get
+\[
+\beta^2w(D)\ \ge\ 4p\,\bigl(\beta e-5m_1-(p+1)\beta m_2\bigr)\ =\ 4\beta m_2\,p\,(2z-p-1)\ \ge\ 4\beta m_2\,z(z-1)
+\]
+for $p=\lfloor z\rfloor$. So $w(D)\ge\frac{4m_2}\beta\,z^2\bigl(1-\frac1z\bigr)=\frac{4\,e^3}{135\,m_1m_2}\bigl(1-\frac{3m_2}e\bigr)$.
+\end{proof}
+
+\section{The form of a tournament}\label{sec:form}
+Instead of the variables $x_p$ we also use other elements of fields of characteristic~$2$. We call them the \emph{points} of the vertices, and we define the form of a tournament for given points by the same formula~\eqref{form}. The points of different vertices are always different.
+\begin{lemma}\label{interp}
+$\sum_{p\in P}c^P_p\,g(x_p)=0$ for every polynomial $g$ of degree at most $|P|-2$.
+\end{lemma}
+\begin{proof}
+The polynomial $g$ is equal to its interpolation polynomial for the points~$x_p$. The sum is the coefficient of $t^{|P|-1}$ of this polynomial.
+\end{proof}
+The \emph{corank} of a bilinear form on a space of finite dimension is the dimension minus the rank. Let $\corank(T;A,B)$ be the corank of the form of $T$ on $S_{A,B}$ for independent variables~$x_p$. It is the same for all points that are algebraically independent over~$\F$. If $A=0$ or $B=0$, it is~$0$. The rank of a matrix of rational functions cannot become larger if we insert special values for the variables, as long as no denominator becomes~$0$. So $\corank(T;A,B)$ is at most the corank of the form for any other points.
+\begin{lemma}\label{basic}
+Let $T$ be a tournament on $P$ with $|P|=A+B+1$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item If $A=1$, then $\corank(T;A,B)=0$.
+\item If we replace every point $x_p$ by $x_p+\xi$, then the corank of the form does not change.
+\item Let $x_p\ne0$ for all $p$, let $\Pi=\prod_{p\in P}x_p$, and let $\widetilde f(x,y)=x^{A-1}y^{B-1}f(\frac1x,\frac1y)$ for $f\in S_{A,B}$. If $\Phi$ is the form of $T$ for the points $x_p$ and $\Phi'$ is the form of $T$ for the points~$\frac1{x_p}$, then $\Phi'(f,f')=\Pi^2\,\Phi(\widetilde f,\widetilde{f'})$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Let $f=g(y)\in S_{1,B}$. In \eqref{form} every unordered pair of vertices contributes once to $\Phi_T(f,f)$, whatever the direction of the arc is. So
+\[
+\Phi_T(f,f)=\sum_{p\ne q}c_pc_q\,x_p\,g(x_p)g(x_q)=\sum_px_p\,\bigl(c_pg(x_p)\bigr)^2,
+\]
+because $\sum_{q\ne p}c_qg(x_q)=c_pg(x_p)$ by Lemma~\ref{interp}. The variables $x_p$ are linearly independent over the field of all squares in~$K$. So if $\Phi_T(f,f)=0$, then $g(x_p)=0$ for all $p$, and $g=0$ since $|P|=B+2$.
+
+(b) The numbers $c_p$ and $x_p+x_q$ do not change, and $f(x,y)\mapsto f(x+\xi,y+\xi)$ is a bijective linear map from $S_{A,B}$ to itself.
+
+(c) We have $\frac1{x_p}+\frac1{x_q}=\frac{x_p+x_q}{x_px_q}$. So $c_p$ is replaced by $x_p^{|P|-2}\,\Pi\,c_p$. Moreover, $f(\frac1{x_p},\frac1{x_q})=x_p^{1-A}x_q^{1-B}\widetilde f(x_p,x_q)$ and $f'(\frac1{x_q},\frac1{x_p})=x_q^{1-A}x_p^{1-B}\widetilde{f'}(x_q,x_p)$. In every term of $\Phi'(f,f')$ the exponents of $x_p$ add up to $(|P|-2)-1+(1-A)+(1-B)=0$, and the same holds for~$x_q$.
+\end{proof}
+
+\section{A cluster of vertices}\label{sec:cluster}
+Let $T$ be a tournament on $P$ with $|P|=A+B+1$, and let $1\le i\le A$ and $1\le j\le B$. Let $\tau\subset P$ be a set of $t=i+j$ vertices, and let $U=P\setminus\tau$. Then $|U|=(A-i)+(B-j)+1$, so the restriction $T|_U$ has a form on $S_{A-i,B-j}$. We choose the points of the vertices in $\tau$ close to~$0$: let $x_p=\varepsilon y_p$ for $p\in\tau$, where $\varepsilon$, all $y_p$ with $p\in\tau$ and all $x_u$ with $u\in U$ are independent variables. Let
+\[
+\Omega=\prod_{u\in U}x_u,\qquad c^\tau_p=\prod_{q\in\tau\setminus\{p\}}\frac1{y_p+y_q}\quad(p\in\tau).
+\]
+We divide the monomials $x^ky^l$ in $S_{A,B}$ into four classes:
+\[
+\cF:\ k\ge i,\,l\ge j;\qquad\cG:\ k<i,\,l\ge j;\qquad\cH:\ k\ge i,\,l<j;\qquad\cE:\ k<i,\,l<j.
+\]
+We denote the spaces that they span by the same letters. Let $\cW=\cG\oplus\cH\oplus\cE$. For $v=\sum v_{kl}x^ky^l\in\cW$ let $v_\cE$ be its part in $\cE$, and let
+\[
+G_v=\sum_{k<i,\;l\ge j-1}v_{kl}\,x^{l-j}y^k,\qquad H_v=\sum_{k\ge i-1,\;l<j}v_{kl}\,x^{k-i}y^l.
+\]
+Here $x$ has the exponent $-1$ for $l=j-1$ in the first sum and for $k=i-1$ in the second sum. For polynomials $G$ and $H$ in $x$, $x^{-1}$ and $y$ let
+\begin{equation}\label{gamma}
+\Gamma(G,H)=\frac1\Omega\sum_{\substack{p\in\tau,\,u\in U\\p\to u}}c^\tau_p\,c^U_u\,x_u\,G(x_u,y_p)\,H(x_u,y_p).
+\end{equation}
+For $f,f'\in\cE=S_{i,j}$ let $\Phi^\tau(f,f')=\sum_{p\to q}c^\tau_pc^\tau_q(y_p+y_q)f(y_p,y_q)f'(y_q,y_p)$, where the sum extends over the arcs of $T$ in~$\tau$. Finally let
+\begin{equation}\label{U}
+\cU(v,v')=\Gamma(G_v,H_{v'})+\Gamma(G_{v'},H_v)+\Omega^{-2}\,\Phi^\tau(v_\cE,v'_\cE)\qquad(v,v'\in\cW).
+\end{equation}
+\begin{proposition}\label{cluster}
+$\corank(T;A,B)\ \le\ \corank(T|_U;A-i,B-j)+\corank\,\cU$.
+\end{proposition}
+\begin{proof}
+We expand everything in powers of~$\varepsilon$. We have $c_u=c^U_ux_u^{-t}(1+O(\varepsilon))$ for $u\in U$ and $c_p=\varepsilon^{1-t}\,\Omega^{-1}c^\tau_p\,(1+O(\varepsilon))$ for $p\in\tau$. Let $f=x^ky^l$ and $f'=x^{k'}y^{l'}$. The arcs of $T$ make the following contributions to $\Phi_T(f,f')$, up to factors $1+O(\varepsilon)$:
+\begin{align*}
+u\to v\text{ in }U:&\quad c^U_uc^U_v(x_u+x_v)\,x_u^{k+l'-t}x_v^{l+k'-t},\\
+p\to q\text{ in }\tau:&\quad\varepsilon^{k+l+k'+l'-2t+3}\;\Omega^{-2}\,c^\tau_pc^\tau_q(y_p+y_q)\,y_p^{k+l'}y_q^{l+k'},\\
+p\to u\text{ with }p\in\tau,\,u\in U:&\quad\varepsilon^{k+l'-t+1}\;\Omega^{-1}\,c^\tau_p\,y_p^{k+l'}\,c^U_u\,x_u^{l+k'+1-t},\\
+u\to p\text{ with }p\in\tau,\,u\in U:&\quad\varepsilon^{l+k'-t+1}\;\Omega^{-1}\,c^\tau_p\,y_p^{l+k'}\,c^U_u\,x_u^{k+l'+1-t}.
+\end{align*}
+Now we multiply $x^ky^l$ by $\varepsilon^w$, where
+\[
+w=0\text{ on }\cF,\qquad w=i-\tfrac12-k\text{ on }\cG,\qquad w=j-\tfrac12-l\text{ on }\cH,\qquad w=t-\tfrac32-k-l\text{ on }\cE.
+\]
+Here we add a square root of $\varepsilon$ to the field. All this does not change the corank. The following table shows the new exponents of $\varepsilon$, or lower bounds for them. If we exchange $f$ and $f'$, the last two columns are exchanged.
+\begin{center}
+\small
+\begin{tabular}{ccccc}
+\toprule
+$f,\,f'$ & $u\to v$ & $p\to q$ & $p\to u$ & $u\to p$\\
+\midrule
+$\cF,\cF$ & $\mathbf0$ & $\ge3$ & $\ge1$ & $\ge1$\\
+$\cF,\cG$ & $i-k'-\frac12$ & $\ge\frac52$ & $\ge\frac32$ & $l-j+\frac12$\\
+$\cF,\cH$ & $j-l'-\frac12$ & $\ge\frac52$ & $k-i+\frac12$ & $\ge\frac32$\\
+$\cF,\cE$ & $t-\frac32-k'-l'$ & $\ge\frac32$ & $k-k'-\frac12$ & $l-l'-\frac12$\\
+$\cG,\cG$ & $2i-1-k-k'$ & $\ge2$ & $\ge1$ & $\ge1$\\
+$\cH,\cH$ & $2j-1-l-l'$ & $\ge2$ & $\ge1$ & $\ge1$\\
+$\cG,\cH$ & $t-1-k-l'$ & $\ge2$ & $\mathbf0$ & $\ge2$\\
+$\cG,\cE$ & $(i-k)+(t-2-k'-l')$ & $l-j+1$ & $\mathbf{i-1-k'}$ & $(l-l')+(i-1-k)$\\
+$\cH,\cE$ & $(j-l)+(t-2-k'-l')$ & $k-i+1$ & $(k-k')+(j-1-l)$ & $\mathbf{j-1-l'}$\\
+$\cE,\cE$ & $2t-3-k-l-k'-l'$ & $\mathbf0$ & $\mathbf{(j-1-l)+(i-1-k')}$ & $\mathbf{(i-1-k)+(j-1-l')}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The entries in bold type are at least $0$, all other entries are at least~$\frac12$. So all exponents are at least~$0$, and in the limit $\varepsilon=0$ the rank cannot become larger. In this limit all products of $\cF$ with $\cW$ are~$0$. On $\cF$ only the arcs in $U$ remain, and this is the form of $T|_U$ on~$S_{A-i,B-j}$, since $x^ky^l=x^iy^j\cdot x^{k-i}y^{l-j}$. We show that $\cU$ remains on~$\cW$.
+
+The arcs in $\tau$ have the exponent $0$ only for $f,f'\in\cE$, and they give $\Omega^{-2}\Phi^\tau(f,f')$. The arcs $p\to u$ have the exponent $0$ if and only if
+\[
+k<i,\qquad l\ge j-1,\qquad k'\ge i-1,\qquad l'<j.
+\]
+In this case they give $\Gamma(x^{l-j}y^k,x^{k'-i}y^{l'})=\Gamma(G_f,H_{f'})$, and otherwise $G_f=0$ or $H_{f'}=0$. The arcs $u\to p$ have the exponent $0$ if and only if $k'<i$, $l'\ge j-1$, $k\ge i-1$ and $l<j$. For fixed $u$ we have $\sum_{p\in\tau}c^\tau_py_p^{l+k'}=0$ by Lemma~\ref{interp}, because $l+k'\le(j-1)+(i-1)=|\tau|-2$. So we can replace the sum over all $p$ with $u\to p$ by the sum over all $p$ with $p\to u$, and we get $\Gamma(x^{l'-j}y^{k'},x^{k-i}y^l)=\Gamma(G_{f'},H_f)$.
+\end{proof}
+
+\section{Two gluing theorems}\label{sec:glue}
+Let $L$ and $R$ be disjoint sets of vertices of a tournament with $|L|=i+j$ and $|R|=i'+j'$, where $i,j,i',j'\ge1$. The \emph{pairing} between $L$ and $R$ is
+\begin{equation}\label{pairing}
+C_{L,R}(G,H)=\sum_{\substack{p\in L,\,u\in R\\p\to u}}c^L_p\,c^R_u\,G(x_u,x_p)\,H(x_u,x_p)\qquad(G\in S_{j',i},\ H\in S_{i',j}).
+\end{equation}
+Here the $x_p$ with $p\in L\cup R$ are independent variables. The dimensions of the two spaces are $ij'$ and~$i'j$. Let $\delta=ij'-i'j$, and let $\kappa=\min(ij',i'j)-\rk C_{L,R}$. We say that the pairing is \emph{nonsingular} if $\delta=\kappa=0$.
+\begin{theorem}\label{glue}
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item If $T$ is a tournament on $L\cup R\cup\{u_0\}$ with $u_0\notin L\cup R$, then
+\[
+\corank(T;i+i',j+j')\ \le\ \corank(T|_{L\cup\{u_0\}};i,j)+\corank(T|_{R\cup\{u_0\}};i',j')+|\delta|+2\kappa.
+\]
+\item If $T$ is a tournament on $L\cup R$, then
+\[
+\corank(T;i+i',j+j'-1)\ \le\ \corank(T|_L;i,j-1)+\corank(T|_R;i',j'-1)+|\delta|+2\kappa.
+\]
+\end{enumerate}
+\end{theorem}
+All forms in this theorem are defined, because the numbers of vertices are $i+j+i'+j'+1$, $i+j+1$ and $i'+j'+1$ in (a) and $i+j+i'+j'$, $i+j$ and $i'+j'$ in~(b).
+
+\begin{proof}
+In both cases we use Proposition~\ref{cluster} with $\tau=L$. We use the notation of Section~\ref{sec:cluster}. In particular, the points of the vertices in $L$ are called $y_p$, also in the pairing~$C_{L,R}$. For $u\notin L$ and $n\ge0$ let $\sigma_n(u)=\sum_{p\in L,\,p\to u}c^L_py_p^n$. Then \eqref{gamma} says that
+\begin{equation}\label{sigma}
+\Gamma(x^ay^k,x^by^l)=\frac1\Omega\sum_{u\in U}c^U_u\,x_u^{a+b+1}\,\sigma_{k+l}(u).
+\end{equation}
+
+(a) Let $U=R\cup\{u_0\}$, $A=i+i'$ and $B=j+j'$. Proposition~\ref{cluster} gives the term $\corank(T|_{R\cup\{u_0\}};i',j')$, and we have to find an upper bound for $\corank\,\cU$. Let $x_{u_0}=\eta$, and let $\Omega_1=\prod_{u\in R}x_u$. So $\Omega=\eta\,\Omega_1$. If $\eta$ tends to~$0$, then
+\[
+c^U_{u_0}=\Omega_1^{-1}(1+O(\eta)),\qquad c^U_ux_u=c^R_u\,(1+O(\eta))\quad(u\in R).
+\]
+We insert this in~\eqref{sigma}. If $a,b\ge0$, then the summand for $u_0$ is $O(\eta)$. If $a=b=-1$, then this summand is the only one with the factor~$\eta^{-1}$. So
+\[
+\Gamma(x^ay^k,x^by^l)=
+\begin{cases}
+\eta^{-1}\,\Omega_1^{-1}\,\bigl(C_{L,R}(x^ay^k,x^by^l)+O(\eta)\bigr)&\text{if }a,b\ge0,\\
+O(\eta^{-1})&\text{if exactly one of $a$ and $b$ is }-1,\\
+\eta^{-2}\,\Omega_1^{-2}\,\bigl(\sigma_{k+l}(u_0)+O(\eta)\bigr)&\text{if }a=b=-1.
+\end{cases}
+\]
+Now we add a square root of $\eta$ to the field, multiply the monomials in $\cG$ and $\cH$ by $\eta^{1/2}$ and the monomials in $\cE$ by~$\eta$, and take the limit $\eta=0$. All products of $\cG\oplus\cH$ with $\cE$ become~$0$. If $v$ and $v'$ belong both to $\cG$ or both to~$\cH$, then $\cU(v,v')=0$. The map $v\mapsto G_v$ is a bijection from $\cG$ to $S_{j',i}$, and $v\mapsto H_v$ is a bijection from $\cH$ to $S_{i',j}$. So on $\cG\oplus\cH$ the limit has the rank $2\rk C_{L,R}$ and the corank $ij'+i'j-2\rk C_{L,R}=|\delta|+2\kappa$. On $\cE=S_{i,j}$ the limit is $\Omega_1^{-2}\,\widehat\Phi$ with
+\[
+\widehat\Phi(f,f')=\Phi^\tau(f,f')+\sum_{k<i,\;l<j}\bigl(f_{k,j-1}\,f'_{i-1,l}+f'_{k,j-1}\,f_{i-1,l}\bigr)\,\sigma_{k+l}(u_0),
+\]
+where $f=\sum f_{kl}x^ky^l$ and $f'=\sum f'_{kl}x^ky^l$. It remains to show that the corank of $\widehat\Phi$ is $\corank(T|_{L\cup\{u_0\}};i,j)$.
+
+Let $\Phi_Y$ be the form of $T|_{L\cup\{u_0\}}$ on $S_{i,j}$ for the points $y_p$ for $p\in L$ and $Y$ for~$u_0$, where $Y$ is a new variable. Then
+\begin{equation}\label{infinity}
+Y^2\,\Phi_Y(f,f')=\widehat\Phi(f,f')+O(Y^{-1}).
+\end{equation}
+To see this, let $c_p$ and $c_{u_0}$ be the coefficients for the points $y_p$ and~$Y$. We have $c_p(y_p+Y)=c^L_p$ and $c_{u_0}=Y^{-t}(1+O(Y^{-1}))$. So the arcs in $L$ give $Y^{-2}\Phi^\tau(f,f')+O(Y^{-3})$. For an arc $p\to u_0$ we have
+\[
+c_{u_0}c^L_p\,f(y_p,Y)\,f'(Y,y_p)=Y^{-t+(j-1)+(i-1)}\,c^L_p\sum_{k<i,\;l<j}f_{k,j-1}\,f'_{i-1,l}\,y_p^{k+l}\,+\,O(Y^{-3}),
+\]
+and $-t+(j-1)+(i-1)=-2$. For an arc $u_0\to p$ the roles of $f$ and $f'$ are exchanged. Since $k+l\le|L|-2$, Lemma~\ref{interp} gives $\sum_{u_0\to p}c^L_py_p^{k+l}=\sum_{p\to u_0}c^L_py_p^{k+l}=\sigma_{k+l}(u_0)$. This proves~\eqref{infinity}.
+
+Let $\Phi'_Y$ be the form of $T|_{L\cup\{u_0\}}$ for the points $\frac1{y_p}$ and~$\frac1Y$. By Lemma~\ref{basic}(c) we have $\Phi'_Y(f,f')=\Pi^2Y^2\,\Phi_Y(\widetilde f,\widetilde{f'})$ with $\Pi=\prod_{p\in L}y_p$. For $Y\to\infty$ the points $\frac1{y_p}$ and $\frac1Y$ tend to $\frac1{y_p}$ and~$0$. These are different points, so $\Phi'_Y$ tends to the form $\Phi'$ for these points, and we get $\Phi'(f,f')=\Pi^2\,\widehat\Phi(\widetilde f,\widetilde{f'})$. So $\widehat\Phi$ and $\Phi'$ have the same corank. By Lemma~\ref{basic}(b) we may add a new variable $\xi$ to all points. Then the points are $\frac1{y_p}+\xi$ and~$\xi$. They are algebraically independent, so the corank is $\corank(T|_{L\cup\{u_0\}};i,j)$.
+
+(b) Let $U=R$, $A=i+i'$ and $B=j+j'-1$. Proposition~\ref{cluster} gives the term $\corank(T|_R;i',j'-1)$. We divide the monomials in $\cG\cup\cE$ in a new way: let $\cG'$ contain the ones with $l\ge j-1$ and $\cE'$ the ones with $l\le j-2$. So $\cW=\cH\oplus\cG'\oplus\cE'$. For $v\in\cH$ and for $v\in\cE'$ we have $G_v=0$, and for $v\in\cH$ we also have $v_\cE=0$. So
+\[
+\begin{aligned}
+\cU(v,v')&=\cU(v',v)=0&&(v\in\cH,\ v'\in\cH\oplus\cE'),\\
+\cU(v,v')&=\cU(v',v)=\Gamma(G_{v'},H_v)&&(v\in\cH,\ v'\in\cG').
+\end{aligned}
+\]
+The map $v'\mapsto xG_{v'}$ is a bijection from $\cG'$ to $S_{j',i}$, the map $v\mapsto H_v$ is a bijection from $\cH$ to $S_{i',j}$, and \eqref{gamma} gives $\Gamma(G_{v'},H_v)=\Omega^{-1}C_{L,R}(xG_{v'},H_v)$. On $\cE'=S_{i,j-1}$ the form $\cU$ is equal to $\Omega^{-2}\Phi^\tau$, and $\Phi^\tau$ is the form of $T|_L$ on $S_{i,j-1}$ for the points~$y_p$.
+
+Let $v=h+g+e$ with $h\in\cH$, $g\in\cG'$, $e\in\cE'$, and let $\cU(v',v)=0$ for all $v'\in\cW$. For $v'\in\cH$ we get $C_{L,R}(xG_g,H_{v'})=0$. So $g$ belongs to a space of dimension $ij'-\rk C_{L,R}$. For $v'\in\cE'$ the term $h$ does not occur in $\cU(v',v)=0$. So for given $g$, the element $e$ is determined up to a space of dimension $\corank(T|_L;i,j-1)$. For $v'\in\cG'$ we see that, for given $g$ and $e$, the element $h$ is determined up to a space of dimension $i'j-\rk C_{L,R}$. Altogether we have $\corank\,\cU\le|\delta|+2\kappa+\corank(T|_L;i,j-1)$.
+\end{proof}
+
+\section{Halvings with a nonsingular pairing}\label{sec:halving}
+Let $T$ be a tournament. For two vertices $x\ne y$ let $T(x,y)=1$ if $x\to y$ and $T(x,y)=0$ if $y\to x$. For disjoint sets $X$ and $Y$ of vertices with $|X|=|Y|$ let $T[X,Y]$ be the matrix with the entries $T(x,y)$ for $x\in X$ and $y\in Y$. Following Schulze~\cite[(5)]{Sch} we use the function~$g$. We write it as the determinant
+\begin{equation}\label{gdef}
+g(X,Y)=\det\begin{pmatrix}T[X,Y]&\mathbf1\\\mathbf1^{\mathsf T}&0\end{pmatrix}\in\F,
+\end{equation}
+where $\mathbf1$ is a column with all entries equal to~$1$. Let $M(X,Y)$ be the number of bijections $\varphi:X\to Y$ with $x\to\varphi(x)$ for all $x\in X$.
+\begin{lemma}\label{g}
+Let $X$ and $Y$ be disjoint sets of vertices with $|X|=|Y|\ge1$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item $g(X,Y)=g(Y,X)\equiv M(X,Y)+M(Y,X)\pmod2$.
+\item $g(X,Y)\equiv\sum_{x\in X,\,y\in Y}M(X\setminus\{x\},Y\setminus\{y\})\pmod2$.
+\item Let $Z$ be a set of vertices. If we reverse all arcs between $Z$ and its complement, then $g(X,Y)$ does not change.
+\item Let $*$ be a vertex in $Y$ with $x\to*$ for all $x\in X$. Then
+\[
+g(X,Y)\equiv M(X,Y)\equiv\sum_{x\in X}M(Y\setminus\{*\},X\setminus\{x\})\pmod2.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Let $N=T[X,Y]$, and let $J$ be the matrix of the same size with all entries equal to~$1$. If we expand the determinant \eqref{gdef} along the last row and the last column, we get~(b), and we also get $g(X,Y)=\mathbf1^{\mathsf T}\adj(N)\,\mathbf1=\det(N+J)+\det N$. Here $\det N\equiv M(X,Y)$. The transpose of $T[Y,X]$ is $N+J$, so $\det(N+J)\equiv M(Y,X)$. This proves~(a). In (c) we add $1$ to all entries of the rows of the vertices in $X\cap Z$ and of the columns of the vertices in $Y\cap Z$. The same matrix arises if we add the last row to these rows and the last column to these columns in~\eqref{gdef}. In (d) there is no arc from $*$ to~$X$. So $M(Y,X)=0$, and (a) gives the first part. The second part follows from (b) with $X$ and $Y$ exchanged, because $M(Y\setminus\{y\},X\setminus\{x\})=0$ for $y\ne*$.
+\end{proof}
+
+\paragraph{The case $A=2$.} We begin with forms on $S_{2,B}$. The following lemma is due to Schulze~\cite[Lemma~8.1]{Sch}, who proves it by reversing single arcs.
+\begin{lemma}\label{half}
+The vertices of every tournament on $2m\ge2$ vertices have a partition into two sets $L$ and $R$ with $|L|=|R|=m$ and $g(L,R)=1$.
+\end{lemma}
+The count of perfect matchings in the following proof is also in~\cite{Sch}, see Step~1 in the proof of Theorem~3.2 there.
+\begin{proof}
+By Lemma~\ref{g}(a) the sum of $g(L,R)$ over all partitions, without an order of the two sets, is congruent modulo $2$ to the sum of $M(L,R)$ over all ordered pairs $(L,R)$. This is the number of all perfect matchings of the $2m$ vertices, because every perfect matching consists of $m$ arcs, and their first vertices form the set~$L$. The number of perfect matchings is $1\cdot3\cdot5\cdots(2m-1)$. This is odd.
+\end{proof}
+\begin{proposition}\label{two}
+For every $B\ge0$ the form of every tournament on $B+3$ vertices is nonsingular on $S_{2,B}$.
+\end{proposition}
+For $B\ge2$ this is a part of \cite[Theorem~1.1]{Sch}. We give a short proof.
+\begin{proof}
+Let $B\ge1$, let $T$ be a tournament on $B+3$ vertices, and let $m\ge2$ with $B+3\in\{2m,2m+1\}$. We omit one vertex $u_0$ if $B+3$ is odd, and we take $L$ and $R$ from Lemma~\ref{half} for the other vertices. We use Theorem~\ref{glue} for $i=i'=1$ and $j=j'=m-1$. If $B+3=2m+1$, then $B=j+j'$ and we use~(a). If $B+3=2m$, then $B=j+j'-1$ and we use~(b). The two smaller forms have $A=1$, and their corank is $0$ by Lemma~\ref{basic}(a). Moreover, $\delta=0$. We show that $C_{L,R}$ is nonsingular.
+
+Here $G=G(x)$ and $H=H(y)$ are polynomials of degree less than $m-1$, and
+\[
+C_{L,R}(G,H)=\sum_{p\in L,\,u\in R}T(p,u)\cdot c^L_pH(x_p)\cdot c^R_uG(x_u).
+\]
+By Lemma~\ref{interp} the entries of the vector $(c^R_uG(x_u))_{u\in R}$ have the sum~$0$. The difference of two different polynomials $G$ has at most $m-2$ zeros, so different polynomials give different vectors. So we get exactly all vectors in $K^R$ whose entries have the sum~$0$. The same holds for~$H$. If $C_{L,R}$ were singular, then there would be a vector $b\ne0$ in $K^R$ with sum $0$ such that $T[L,R]\,b$ is orthogonal to all vectors with sum~$0$. Then $T[L,R]\,b=\lambda\mathbf1$ for some $\lambda\in K$, and the vector $(b,\lambda)\ne0$ is in the kernel of the matrix in~\eqref{gdef}. This contradicts $g(L,R)=1$.
+\end{proof}
+
+\paragraph{The case $A=4$.} From now on let $i=i'=2$ and $j=j'$. So $|L|=|R|=j+2$.
+\begin{proposition}\label{red}
+Let $B\ge1$, let $T$ be a tournament on $B+5$ vertices, and let $m\ge3$ with $B+5\in\{2m,2m+1\}$. If there are disjoint sets $L$ and $R$ of $m$ vertices such that the pairing $C_{L,R}$ is nonsingular for $i=i'=2$ and $j=j'=m-2$, then the form of $T$ is nonsingular on~$S_{4,B}$.
+\end{proposition}
+\begin{proof}
+If $B+5=2m+1$, then $B=2j$ and we use Theorem~\ref{glue}(a). If $B+5=2m$, then $B=2j-1$ and we use Theorem~\ref{glue}(b). The two smaller forms are defined on $S_{2,j}$ or on~$S_{2,j-1}$, and their corank is $0$ by Proposition~\ref{two}.
+\end{proof}
+Now we describe the pairing by linear equations without denominators. For a vertex $p$ let $e_p=(1,x_p)$.
+\begin{lemma}\label{system}
+Let $L$ and $R$ be disjoint sets of $m=j+2\ge3$ vertices. We consider the following system of $2m+4$ linear equations for the $2m+4$ unknowns $\alpha_p,\beta_p$ with $p\in L$ and $\ell,\ell'\in K^2$:
+\begin{gather}
+\sum_{p\in L}\alpha_p\,e_p=\sum_{p\in L}\beta_p\,e_p=0,\label{sys1}\\
+\sum_{p\in L,\,p\to u}(\alpha_p+\beta_px_u)\,e_p=\ell+\ell'x_u\qquad(u\in R).\label{sys2}
+\end{gather}
+Suppose that we can insert elements of a field of characteristic $2$ for the variables $x_p$ with $p\in L\cup R$ such that the system has only the solution~$0$. These elements do not have to be different. Then the pairing $C_{L,R}$ is nonsingular for $i=i'=2$ and $j=j'$.
+\end{lemma}
+\begin{proof}
+The determinant of the system is a polynomial in the variables~$x_p$. By assumption it is not~$0$. So for independent variables, too, the system has only the solution~$0$.
+
+Suppose that $C_{L,R}$ is singular. Then there is $H\ne0$ in $S_{2,j}$ with $C_{L,R}(G,H)=0$ for all $G\in S_{j,2}$. Let $H(x,y)=H_0(y)+xH_1(y)$, $\alpha_p=c^L_pH_0(x_p)$ and $\beta_p=c^L_pH_1(x_p)$. Since $H_0$ and $H_1$ have degree less than~$j$ and $|L|=j+2$, not all of these numbers are~$0$, and Lemma~\ref{interp} gives~\eqref{sys1}. For $r\in\{0,1\}$ and $u\in R$ let $w_r(u)=\sum_{p\in L,\,p\to u}(\alpha_p+\beta_px_u)\,x_p^r$. For $G=g(x)\,y^r$ we get
+\[
+0=C_{L,R}(G,H)=\sum_{u\in R}c^R_u\,g(x_u)\,w_r(u)
+\]
+for all polynomials $g$ of degree less than~$j$. The vectors $(c^R_ug(x_u))_{u\in R}$ form a space of dimension $j=|R|-2$. By Lemma~\ref{interp} they are orthogonal to the vectors $(1)_{u\in R}$ and $(x_u)_{u\in R}$. So $w_r(u)=\ell_r+\ell'_rx_u$ for all $u\in R$ with some $\ell_r,\ell'_r\in K$. This is~\eqref{sys2}, and we have a solution that is not~$0$, a contradiction.
+\end{proof}
+We insert only a few different values for the variables. Let $X\cup k$ denote the set $X\cup\{k\}$.
+\begin{proposition}\label{even}
+Let $X_0,X_1,X_2,X_3$ be disjoint sets of $s\ge2$ vertices with
+\begin{equation}\label{good}
+g(X_0,X_1)=g(X_1,X_2)=g(X_2,X_3)=g(X_3,X_0)=1.
+\end{equation}
+Then the pairing $C_{L,R}$ with $L=X_0\cup X_2$ and $R=X_1\cup X_3$ is nonsingular for $i=i'=2$ and $j=j'=2s-2$.
+\end{proposition}
+\begin{proposition}\label{ruleQ}
+Let $X_0,X_1,X_2,X_3$ be disjoint sets of $s\ge1$ vertices, and let $k_1\ne k_2$ be two other vertices. Let $L=X_0\cup X_2\cup k_1$ and $R=X_1\cup X_3\cup k_2$, and let
+\begin{align*}
+Q={}&g(X_0\cup k_1,X_1\cup k_2)\;g(X_1,X_2)\;g(X_2\cup k_1,X_3\cup k_2)\;g(X_3,X_0)\\
+&{}+g(X_0\cup k_1,X_3\cup k_2)\;g(X_3,X_2)\;g(X_2\cup k_1,X_1\cup k_2)\;g(X_1,X_0).
+\end{align*}
+If $Q=1$, then the pairing $C_{L,R}$ is nonsingular for $i=i'=2$ and $j=j'=2s-1$.
+\end{proposition}
+\begin{proof}[Proof of Propositions~\ref{even} and~\ref{ruleQ}]
+We insert $a_0$ and $a_2$ for the variables of the vertices in $X_0$ and~$X_2$, and $b_1$ and $b_3$ for the variables of the vertices in $X_1$ and~$X_3$. In Proposition~\ref{ruleQ} we also insert $a_1$ for the variable of $k_1$ and $b_2$ for the variable of~$k_2$. All these elements are different. By Lemma~\ref{system} we have to show that the system \eqref{sys1}, \eqref{sys2} has only the solution~$0$. The vectors $(1,a_0)$ and $(1,a_2)$ form a basis of~$K^2$. For $c\in\{0,2\}$ let $\ell_c$ and $\ell'_c$ be the coordinates of $\ell$ and $\ell'$ in this basis. As new unknowns we take
+\[
+\gamma^r_p=\alpha_p+\beta_pb_r\quad(p\in L),\qquad\ell^r_c=\ell_c+\ell'_cb_r\quad(c\in\{0,2\})\qquad\text{for }r\in\{1,3\}.
+\]
+This is a bijective substitution because $b_1\ne b_3$.
+
+In Proposition~\ref{even} the coordinates of the equations are
+\[
+\sum_{p\in X_c}\gamma^r_p=0,\qquad\sum_{p\in X_c}T(p,u)\,\gamma^r_p+\ell^r_c=0\quad(u\in X_r)
+\]
+for all $c\in\{0,2\}$ and $r\in\{1,3\}$. For fixed $c$ and $r$ these are $s+1$ equations for the $s+1$ unknowns $\gamma^r_p$ with $p\in X_c$ and~$\ell^r_c$, and the determinant is $g(X_c,X_r)=1$. So only the solution $0$ is possible.
+
+In Proposition~\ref{ruleQ} we have $(1,a_1)=\lambda_0(1,a_0)+\lambda_2(1,a_2)$ with $\lambda_0=\frac{a_1+a_2}{a_0+a_2}\ne0$ and $\lambda_2=\frac{a_1+a_0}{a_0+a_2}\ne0$, and $\alpha_p+\beta_pb_2=t_1\gamma^1_p+t_3\gamma^3_p$ with $t_1=\frac{b_2+b_3}{b_1+b_3}\ne0$ and $t_3=\frac{b_2+b_1}{b_1+b_3}\ne0$. The coordinates of the equations are
+\begin{align*}
+(E^r_c)\qquad&\sum_{p\in X_c}\gamma^r_p+\lambda_c\gamma^r_{k_1}=0,\qquad\sum_{p\in X_c}T(p,u)\,\gamma^r_p+\lambda_cT(k_1,u)\,\gamma^r_{k_1}+\ell^r_c=0\quad(u\in X_r),\\
+(E_c)\qquad&\sum_{r\in\{1,3\}}t_r\Bigl(\sum_{p\in X_c}T(p,k_2)\,\gamma^r_p+\lambda_cT(k_1,k_2)\,\gamma^r_{k_1}+\ell^r_c\Bigr)=0
+\end{align*}
+for all $c\in\{0,2\}$ and $r\in\{1,3\}$. There are $2s+3$ unknowns with the upper index $1$ and $2s+3$ unknowns with the upper index~$3$. The equations $(E^1_0)$ and $(E^1_2)$ are $2s+2$ equations that contain only unknowns with the index~$1$, and the same holds for the index~$3$. So in the Laplace expansion of the determinant along the columns of the unknowns with the index $1$ we have to combine $(E^1_0)$ and $(E^1_2)$ with exactly one of the two equations $(E_0)$ and~$(E_2)$. The determinant is
+\[
+t_1t_3\,\bigl(D^1_0\,D^3_2+D^1_2\,D^3_0\bigr),
+\]
+where $D^r_c$ is the determinant of the following $2s+3$ equations for the unknowns with the index~$r$: the equations $(E^r_0)$ and $(E^r_2)$ and the equation in the brackets in~$(E_c)$. In $D^r_0$ there are $s+2$ equations with the lower index~$0$. They contain only the $s+2$ unknowns $\gamma^r_p$ with $p\in X_0$, $\ell^r_0$ and~$\gamma^r_{k_1}$. So these unknowns have to be combined with these equations, and the other $s+1$ equations with the unknowns $\gamma^r_p$ with $p\in X_2$ and~$\ell^r_2$. In the first part the column of $\gamma^r_{k_1}$ has the factor~$\lambda_0$. So
+\[
+D^r_0=\lambda_0\;g(X_0\cup k_1,X_r\cup k_2)\;g(X_2,X_r),\qquad D^r_2=\lambda_2\;g(X_2\cup k_1,X_r\cup k_2)\;g(X_0,X_r),
+\]
+where the second formula follows in the same way. Altogether the determinant is $t_1t_3\lambda_0\lambda_2Q\ne0$.
+\end{proof}
+
+\section{Two parity theorems}\label{sec:parity}
+We show that the vertices of every tournament with an even number of vertices, at least six, can be divided into sets as in Proposition~\ref{even} or Proposition~\ref{ruleQ}. In the first case we determine the number of partitions modulo~$16$, in the second case modulo~$4$. A \emph{partition} is always an ordered partition in this section, unless we say otherwise.
+
+\paragraph{Directed paths.} For a nonempty set $S$ of vertices of a tournament let $h(S)$ be the number of directed paths that visit every vertex in $S$ exactly once and no other vertex. A \emph{spider} on $S$ consists of a vertex $k\in S$, its center, and of two directed paths, its legs, that start at $k$ and have only $k$ in common, such that every vertex in $S$ belongs to one of the legs. The \emph{length} of a leg is the number of its vertices different from~$k$. It can be~$0$. The two legs have no order, unless we say otherwise.
+\begin{lemma}\label{spider}
+Let $S$ be a set of $m\ge1$ vertices of a tournament.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item \textup{(R\'edei~\cite{R})} $h(S)$ is odd.
+\item Let $m$ be even. The number of spiders on $S$ is odd if $m=2$, and it is even if $m\ge4$.
+\end{enumerate}
+\end{lemma}
+Part (b) also follows from a theorem of Forcade~\cite{F}. For a path that visits every vertex once, but may use arcs in both directions, we call the sequence of the directions its type. Forcade's theorem says that the parity of the number of these paths of a given type depends only on the type if the type changes when we read the path backwards. For even $m$ this is always the case, and a spider is such a path. So it is enough to consider the transitive tournament, which has $2^{m-2}$ spiders. We include a short proof.
+\begin{proof}
+Consider two directed paths such that every vertex in $S$ belongs to exactly one of them. Let $a$ and $a'$ be their first vertices, and let $a\to a'$. If we add this arc, we get a spider with center~$a$. One leg is the path that starts at~$a$, and the other leg consists of the arc $a\to a'$ and the other path.
+
+(a) We use induction on~$m$. For $m=1$ we have $h(S)=1$. Let $m\ge2$. There are $2^{m-1}-1$ partitions of $S$ into two nonempty sets without an order. By induction every one of them gives an odd number of pairs of paths as above. So the number of these pairs without an order is odd. We number the legs of the spider such that the first leg is the path that starts at~$a$. Then we get every spider with numbered legs whose second leg has a positive length exactly once. The number of all spiders with numbered legs is even, because we can exchange the legs. So the number of spiders whose second leg has the length $0$ is odd. This number is $h(S)$.
+
+(b) Let $h_i$ be the number of spiders on $S$ with numbered legs such that the first leg has the length $i$ and the second leg has the length $m-1-i$. For $1\le i\le m-1$ we count the pairs that consist of a directed path with $i$ vertices and a directed path with $m-i$ vertices, such that every vertex in $S$ belongs to exactly one of them. By (a) the number of these pairs is congruent to $\binom mi$ modulo~$2$. The arc between the first vertices makes a spider out of them. If the arc starts in the first path, then we take the first path as the first leg, and it has the length $i-1$. Otherwise we take the arc and the first path as the first leg, and it has the length~$i$. So we get every spider with these lengths exactly once, and $h_{i-1}+h_i\equiv\binom mi\pmod2$. Since $h_0=h(S)$ is odd, it follows that $h_i\equiv\binom{m-1}i\pmod2$ for all~$i$. If $m$ is even, then the lengths of the two legs have different parities. So the number of spiders without an order of the legs is $\sum_{i\text{ even}}h_i\equiv\sum_{i\text{ even}}\binom{m-1}i=2^{m-2}\pmod2$.
+\end{proof}
+
+\paragraph{Systems of arcs.} Let $W$ be a finite set of vertices of a tournament. We add finitely many new elements, the \emph{starts} and the \emph{ends}. Every start and every end belongs to one of the classes $0,1,2,3$, and we calculate with the classes modulo~$4$. There is an arc from every vertex in $W$ to every end. For every start we fix to which vertices in $W$ and to which ends it has arcs. A \emph{system} consists of a partition of $W$ into sets $X_0,X_1,X_2,X_3$, which can be empty, and of a bijection $\varphi$ from the set of all vertices in $W$ and all starts to the set of all vertices in $W$ and all ends, such that the following holds for all~$v$: there is an arc $v\to\varphi(v)$, and if $v$ belongs to $X_c$ or is a start of class~$c$, then $\varphi(v)$ belongs to $X_{c+1}$ or is an end of class~$c$.
+
+For a fixed partition the number of systems is a product of four numbers: for every $c$ we count the possible bijections from the union of $X_c$ and the starts of class $c$ to the union of $X_{c+1}$ and the ends of class~$c$.
+
+If we begin with a start $r$ and apply $\varphi$ again and again, we get a directed path that leads to an end. If $r$ has the class $c$ and the path visits $b$ vertices in~$W$, then these vertices belong to $X_{c+1},X_{c+2},\dots,X_{c+b}$, and the end has the class~$c+b$.
+\begin{lemma}\label{chains}
+The number of all systems is congruent modulo $4$ to the number of the systems in which every vertex in $W$ belongs to a path from a start to an end. For fixed $p,q\in W$ the same is true if we only count the systems with $\varphi(p)=q$.
+\end{lemma}
+\begin{proof}
+Let $Z$ be the set of all vertices in $W$ that do not belong to these paths. Then $\varphi$ maps $Z$ to itself. If $Z$ is not empty, we get another system with the same $\varphi$ if we move every vertex in $Z$ from its set $X_c$ to~$X_{c+1}$. After four such steps we get the first system back. So the systems with $Z\ne\emptyset$ are divided into groups of four systems with the same~$\varphi$.
+\end{proof}
+If $Z=\emptyset$, then the partition is determined by~$\varphi$.
+
+\paragraph{The case $|L|=|R|=2s$.}
+\begin{theorem}[Schulze {\cite[Theorem~3.3]{Sch}}, in an equivalent form]\label{four}
+Let $s\ge1$, and let $T$ be a tournament on $4s$ vertices. The number of partitions $(X_0,X_1,X_2,X_3)$ of the set of its vertices with $|X_c|=s$ for all $c$ and with the property \eqref{good} is $8N$ with an odd number~$N$.
+\end{theorem}
+Schulze counts the partitions up to the rotations and reflections of the cycle and shows that their number is odd. His proof expands all four determinants. We give a different proof. It shares with his the cancellation of cycles whose classes can be rotated, the reversal of single arcs and the count for the transitive tournament.
+\begin{proof}
+We call the partitions with this property \emph{good}. Let $*$ be one of the vertices. By Lemma~\ref{g}(c) we may assume that $v\to*$ for all other vertices~$v$: we reverse all arcs between the set of all $v$ with $*\to v$ and its complement. Let $W$ be the set of all vertices different from~$*$. If we rotate the four sets, a good partition remains good. So the number of good partitions is $4a(T)$, where $a(T)$ is the number of good partitions with $*\in X_0$. We have to show that $a(T)\equiv2\pmod4$. If we exchange $X_1$ and $X_3$, a good partition remains good, too. So $a(T)$ is even.
+
+\emph{Step 1: If we reverse an arc $p\to q$ with $p,q\in W$, then $a(T)$ does not change modulo~$4$.} Let $T'$ be the new tournament. The number of partitions with $*\in X_0$ that are good for $T$ and for $T'$ is even, because we can exchange $X_1$ and~$X_3$. If a partition is good for only one of the two tournaments, then $p$ and $q$ belong to sets $X_c$ and $X_{c\pm1}$. Let $d$ be the number of these partitions with $*\in X_0$ and with $p\in X_c$ and $q\in X_{c+1}$ for some~$c$. If we exchange $X_1$ and $X_3$, we get the ones with $q\in X_{c-1}$. So $a(T)+a(T')\equiv2d\pmod4$. Since $a(T')$ is even, we have to show that $d$ is even.
+
+We consider systems on $W$ with three starts of the classes $0,1,2$ and three ends of the classes $1,2,3$. The starts have arcs to all vertices in~$W$, but not to the ends. If a system has the partition $(X'_0,X_1,X_2,X_3)$ of~$W$, then $|X'_0|+1=|X_1|=|X_2|=|X_3|=s$, because $\varphi$ is bijective and $|W|=4s-1$. So we consider a partition of the set of all vertices into four sets of $s$ vertices with $*\in X_0$ and the corresponding partition $(X_0\setminus\{*\},X_1,X_2,X_3)$ of~$W$. By Lemma~\ref{g}(b) and~(d) the number of systems with this partition is congruent modulo $2$ to $g(X_0,X_1)\,g(X_1,X_2)\,g(X_2,X_3)\,g(X_3,X_0)$. Here the start of class $0$ and the end of class $3$ replace the vertex~$*$. If $p\in X_c$ and $q\in X_{c+1}$, then the systems for $T'$ with this partition are the systems for $T$ with $\varphi(p)\ne q$, because the arc $q\to p$ cannot occur. So $d$ is congruent modulo $2$ to the number of all systems for $T$ with $\varphi(p)=q$. By Lemma~\ref{chains} it is enough to count the systems of this kind that consist of three directed paths. Let $b_c$ be the number of vertices in $W$ on the path that begins with the start of class~$c$. We have $b_c\ge1$, because the starts have no arcs to the ends. The three ends have different classes. So the numbers $b_0$, $b_1+1$, $b_2+2$ are congruent to $1,2,3$ modulo $4$ in some order, and this means that
+\[
+(b_0,b_1,b_2)\ \equiv\ (1,1,1),\ (1,2,0),\ (2,0,1),\ (2,2,3),\ (3,0,0)\ \text{ or }\ (3,1,3)\pmod4.
+\]
+For the conditions $\varphi(p)=q$ and $v\to\varphi(v)$ the order of the three paths does not matter. In the first, the fourth, the fifth and the sixth case two of the numbers are congruent, and we can exchange the two paths. So the number of these systems is even. The second and the third case give the same number of systems, because we can take the three paths in the order $b_1,b_2,b_0$ instead of $b_0,b_1,b_2$. So $d$ is even.
+
+\emph{Step 2: the transitive tournament.} By Step~1 we may assume that the vertices have an order such that $u\to v$ if $u$ comes before~$v$. The last vertex is~$*$. Let $X$ and $Y$ be disjoint nonempty sets with $|X|=|Y|$. We have $g(X,Y)=1$ if and only if the vertices in $X$ and the vertices in $Y$ alternate in this order. Indeed, if there are two vertices in $X$ without a vertex in $Y$ between them, then the matrix \eqref{gdef} has two equal rows, and the same holds for $Y$ and the columns. If they alternate and the first vertex belongs to~$X$, then $M(X,Y)=1$ and $M(Y,X)=0$.
+
+We write a partition as a word with $4s$ letters: for a vertex in $X_c$ we write the letter~$c$. We count the words in which the letters $0$ and~$1$, $1$ and~$2$, $2$ and~$3$, and $3$ and~$0$ alternate and in which the last letter is~$0$. Since $0$ is the last letter, there is exactly one letter $1$ and exactly one letter $3$ before the first~$0$, and also between any two consecutive letters~$0$. For the letters $2$ there are four possibilities. If the first $2$ comes after the first $1$ and before the first~$3$, then the word is $1230\,1230\cdots1230$. If it comes after the first $3$ and before the first~$1$, then the word is $3210\,3210\cdots3210$. If it comes before both, then the word begins with $2$, and for the rest we have to choose the order of $1$ and $3$ in $s$ places and the order of $0$ and the next $2$ in $s-1$ places. If it comes after both, then we have to choose the order of $1$ and $3$ in $s$ places and the order of $2$ and $0$ in $s-1$ places, because $0$ is the last letter. Altogether we have
+\[
+a(T)=1+1+2^{2s-1}+2^{2s-1}=4^s+2\equiv2\pmod4.\qedhere
+\]
+\end{proof}
+
+\paragraph{The case $|L|=|R|=2s+1$.}
+\begin{theorem}\label{odd}
+Let $s\ge1$, let $T$ be a tournament on $4s+2$ vertices, and let $*$ be one of them. The number of partitions $(X_0,X_1,X_2,X_3,\{k\})$ of the set of all other vertices with $|X_c|=s$ for all $c$ and
+\begin{equation}\label{oddgood}
+g(X_0\cup k,X_1\cup*)=g(X_1,X_2)=g(X_2\cup k,X_3\cup*)=g(X_3,X_0)=1
+\end{equation}
+is $2N$ with an odd number~$N$.
+\end{theorem}
+\begin{proof}
+As in the last proof we may assume that $v\to*$ for all other vertices~$v$. Let $W$ be the set of these vertices. So $|W|=4s+1$. For every $k\in W$ we consider systems on $W\setminus\{k\}$ with one start $r_c$ and one end of every class~$c$. The starts $r_0$ and $r_2$ have arcs to all $v\in W$ with $k\to v$ and to all ends. The starts $r_1$ and $r_3$ have arcs to all vertices in $W\setminus\{k\}$, but not to the ends. A system exists only if $|X_0|=|X_1|=|X_2|=|X_3|=s$, because there is one start and one end of every class. Let $\nu$ be the number of systems with such a partition $(X_0,X_1,X_2,X_3)$ of $W\setminus\{k\}$. By Lemma~\ref{g}(b) and~(d), $\nu$ is congruent modulo $2$ to the product of the four values of $g$ in~\eqref{oddgood}. Here $r_0$ and $r_2$ replace the vertex~$k$, and the ends of the classes $0$ and $2$ replace the vertex~$*$. If we replace $(X_0,X_1,X_2,X_3)$ by $(X_2,X_3,X_0,X_1)$, then neither $\nu$ nor this product changes. So the partitions are divided into pairs with the same~$\nu$, and the number of partitions with \eqref{oddgood} is congruent modulo $4$ to the sum of all numbers~$\nu$, that is, to the number of all systems for all~$k$. By Lemma~\ref{chains} it is enough to count the systems that consist of four directed paths. We have to show that their number is congruent to $2$ modulo~$4$.
+
+Let $b_c$ be the number of vertices in $W\setminus\{k\}$ on the path that begins with~$r_c$. So $b_0+b_1+b_2+b_3=4s$. The paths of $r_0$ and $r_2$ are the legs of a spider with center~$k$. The numbers $b_1$ and $b_3$ are positive, because $r_1$ and $r_3$ have no arcs to the ends. We call these two paths the free paths. The four ends have different classes. So the condition is that
+\begin{equation}\label{star}
+b_0,\quad b_1+1,\quad b_2+2,\quad b_3+3\quad\text{are pairwise different modulo }4.
+\end{equation}
+
+\emph{Case 1: $b_0+b_2$ is even.} Then $b_1+b_3$ is even, too. Since $b_0$ and $b_2+2$ have the same parity, \eqref{star} implies $b_0\equiv b_2$ and in the same way $b_1\equiv b_3\pmod4$. Conversely, if these two congruences hold, then $2(b_0+b_1)\equiv4s\equiv0\pmod4$. So $b_0$ and $b_1$ have the same parity, and \eqref{star} holds. This condition does not change if we exchange the two legs or the two free paths. If $b_0+b_2>0$, then these two exchanges generate a group of order $4$ without fixed points. So the number of these systems is divisible by~$4$. If $b_0=b_2=0$, then \eqref{star} says that $b_1$ and $b_3$ are even. The set $W\setminus\{k\}$ has $2^{4s-2}-1$ partitions without an order into two nonempty sets with an even number of vertices. By Lemma~\ref{spider}(a) every one of them gives an odd number of pairs of free paths, and there are two possibilities for the order of the two paths. So for every $k$ we get twice an odd number of systems. Since there are $4s+1$ vertices~$k$, the systems in Case~1 contribute $2$ modulo~$4$.
+
+\emph{Case 2: $b_0+b_2$ is odd.} Then $b_1+b_3$ is odd, too. We show that for given free paths exactly one of the two orders of the legs satisfies~\eqref{star}. Let $z$ be the one of the numbers $b_1+1$ and $b_3+3$ that has the same parity as~$b_0$, and let $z'$ be the other one. Then \eqref{star} says that $b_0\not\equiv z$ and $b_2+2\not\equiv z'\pmod4$. The numbers $b_0-z$ and $b_2+2-z'$ are even, and their sum is
+\[
+b_0+b_1+b_2+b_3+6-2(z+z')\ \equiv\ 0\pmod4,
+\]
+because $z+z'$ is odd. So the two conditions are equivalent, and \eqref{star} means that $b_0\equiv z+2\pmod4$. If we exchange the legs, then $b_0+2$ takes the place of~$b_0$, and \eqref{star} means that $b_0\equiv z\pmod4$. So exactly one of the two orders is possible.
+
+It follows that the number of systems in Case~2 is the number of pairs that consist of a spider on a set $S\subset W$ with $|S|$ even and of an ordered pair of free paths that together visit every vertex in $W\setminus S$ exactly once. The number $|W\setminus S|$ is odd. If it is~$1$, there are no such free paths. If it is at least~$3$, then $W\setminus S$ has $2^{|W\setminus S|-1}-1$ partitions without an order into two nonempty sets. This number is odd, and by Lemma~\ref{spider}(a) the number of ordered pairs of free paths is twice an odd number. So modulo $4$ the number of systems in Case~2 is congruent to twice the number of all spiders on sets $S\subset W$ with $|S|$ even and $2\le|S|\le4s-2$. By Lemma~\ref{spider}(b) the number of these spiders is congruent modulo $2$ to the number $\binom{4s+1}2=2s(4s+1)$ of all sets $S\subset W$ with two elements. This is even. So the systems in Case~2 contribute $0$ modulo~$4$.
+\end{proof}
+\begin{corollary}\label{exQ}
+Let $s\ge1$. The set of the vertices of every tournament on $4s+2$ vertices has a partition $(X_0,X_1,X_2,X_3,\{k_1\},\{k_2\})$ with $|X_c|=s$ for all $c$ such that $Q=1$ in Proposition~\ref{ruleQ}.
+\end{corollary}
+\begin{proof}
+We choose any vertex $k_2=*$. For a partition of the other vertices let $t\in\{0,1\}$ be the product of the four values of $g$ in \eqref{oddgood} with $k=k_1$. This is the first summand of~$Q$, and the second summand arises from it if we exchange $X_1$ and~$X_3$. Suppose that $Q=0$ for all these partitions. Then $t$ does not change if we exchange $X_1$ and~$X_3$. It does not change either if we replace $(X_0,X_1,X_2,X_3)$ by $(X_2,X_3,X_0,X_1)$. These two operations generate a group of order $4$ without fixed points. So the number of partitions with $t=1$ is divisible by~$4$. This contradicts Theorem~\ref{odd}.
+\end{proof}
+\begin{proof}[Proof of Theorem~\ref{tour}]
+For $B=0$ there is nothing to prove. Let $B\ge1$, let $T$ be a tournament on $B+5$ vertices, and let $m\ge3$ with $B+5\in\{2m,2m+1\}$. If $B+5$ is odd, we omit one vertex. If $m=2s$ is even, then $s\ge2$, and Theorem~\ref{four} gives a partition of the $4s$ vertices as in Proposition~\ref{even}. If $m=2s+1$ is odd, then $s\ge1$, and Corollary~\ref{exQ} gives a partition of the $4s+2$ vertices with $Q=1$ as in Proposition~\ref{ruleQ}. In both cases we get two disjoint sets $L$ and $R$ of $m$ vertices such that the pairing $C_{L,R}$ is nonsingular for $i=i'=2$ and $j=j'=m-2$. So the theorem follows from Proposition~\ref{red}.
+\end{proof}
+
+
+\section{Splitting the stars}\label{sec:split}
+In this section and the next one we prove Theorems~\ref{mindeg}, \ref{fraction} and~\ref{explicit}. We need the case $A=B$ of the statement about tournaments.
+\begin{theorem}[Schaefer and \v Stefankovi\v c {\cite[Theorem~3]{SS}}]\label{balanced}
+For every integer $q\ge1$ the form of every tournament on $2q+1$ vertices is nonsingular on~$S_{q,q}$.
+\end{theorem}
+A short version of their proof is in Appendix~\ref{app:balanced}. Now let $H$ be a bipartite graph with classes of $a\ge1$ and $b$ vertices such that every vertex in the first class has degree $2q+1$. Then $e_H=(2q+1)a$ and $b\ge2q+1>q$. So Theorems~\ref{transfer} and~\ref{balanced} give
+\begin{equation}\label{bal}
+\iocr(H)\ \ge\ pq\,\bigl(qa-(p+1)b\bigr)\qquad\text{for every integer }p\ge1,
+\end{equation}
+where we have omitted the positive term $pq(p+1)(q+1)$.
+
+Let $G$ be a graph, and let $q\ge1$ be an integer. Let $S$ and $W$ be sets of vertices of $G$ such that every vertex in $S$ has degree at least $2q+1$ and all neighbors of vertices in $S$ are in~$W$. Let
+\[
+M_1=\sum_{v\in S}d_v,\qquad M_2=\sum_{v\in S}d_v(d_v-1),
+\]
+where $d_v$ is the degree of~$v$. We number the edges at every vertex $v\in S$ cyclically with the numbers modulo~$d_v$. For every integer $\theta\ge1$ we define a bipartite graph~$H$. Its first class consists of the $\theta M_1$ \emph{pieces} $(v,j,r)$ with $v\in S$, $j$ modulo $d_v$ and $1\le r\le\theta$. Its second class is~$W$. The piece $(v,j,r)$ is adjacent to the other endpoints of the edges at $v$ with the numbers $j,j+1,\dots,j+2q$. These are $2q+1$ different vertices, since $d_v\ge2q+1$ and $G$ is simple. So $H$ is simple, and every piece has degree $2q+1$. Every edge at $v$ belongs to exactly $(2q+1)\theta$ pieces of~$v$.
+
+\begin{lemma}\label{draw}
+Let $\ell=(2q+1)\theta$. Then $\iocr(H)\le\ell^2\,(4\iocr(G)+M_2)$. If no two vertices in $S$ are adjacent, then $\iocr(H)\le\ell^2\,(\iocr(G)+\frac12M_2)$.
+\end{lemma}
+\begin{proof}
+We take a drawing $D$ of $G$ with $w(D)=\iocr(G)$. We may assume that the edges are polygonal arcs: the vertices, the crossings and the arcs between them form a plane graph, possibly with parallel edges, and there is a homeomorphism of the plane that maps it to a plane graph with polygonal edges. Then every vertex $v$ is the center of a small disk in which the drawing consists of radii, one for each edge at~$v$. We choose one more radius in this disk, the \emph{cut} at~$v$, and place the pieces of $v$ at different points of the cut. An edge $f$ of $H$ that connects a piece of $v$ with a vertex $x$ belongs to the edge $vx$ of~$G$. We call $v$ the tail and $x$ the head of~$f$. We draw $f$ as follows: it leaves the cut, goes counterclockwise around $v$ inside the disk until it reaches the edge $vx$, without crossing the cut again, then it follows this edge at a very small distance on the side where it has arrived, and it ends at~$x$, see Figure~\ref{fig}. Edges of $H$ that belong to the same edge of $G$ and have the same tail are parallel.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=1.15,>=stealth]
+\begin{scope}
+\foreach \a/\n in {30/1,100/2,165/3,235/4,300/5} {\draw (0,0)--(\a:1.55); \node at (\a:1.78) {$\n$};}
+\foreach \a in {100,165,235} \draw[line width=1.6pt] (0,0)--(\a:1.55);
+\fill (0,0) circle (1.6pt); \node[anchor=west] at (0.08,-0.05) {$v$};
+\node at (0,-2.25) {the piece $(v,2,r)$ for $q=1$};
+\end{scope}
+\begin{scope}[xshift=6.3cm]
+\draw[dotted] (0,0) circle (1.3);
+\draw[dashed] (0,0)--(1.3,0); \node[anchor=west] at (1.32,0) {cut};
+\foreach \a in {190,285} \draw[gray] (0,0)--(\a:2);
+\draw[gray] (0,0)--(120:2.0); \node at (121:2.25) {$x$};
+\draw[line width=1.2pt,->] (50:2.0)--(50:0.09); \node at (50:2.25) {$y$};
+\node at (38:1.72) {$g$};
+\fill (0.75,0) circle (1.8pt);
+\draw[line width=1.2pt] (0.75,0) arc[start angle=0,end angle=106,radius=0.75];
+\draw[line width=1.2pt] (106:0.75) .. controls (111:0.95) and (114:1.1) .. (115.5:1.35) -- (117.3:2.0);
+\node at (99:1.62) {$f$};
+\fill (0,0) circle (1.8pt); \node[anchor=north east] at (0,-0.02) {$v$};
+\node at (0,-2.25) {the edges $f$ (from $v$ to $x$) and $g$ (from $y$ to $v$)};
+\end{scope}
+\end{tikzpicture}
+\caption{Left: a piece contains $2q+1$ consecutive edges. Right: the drawing near~$v$. Here $f$ crosses $g$, because the edge $vy$ comes before $vx$ in the counterclockwise order after the cut.}\label{fig}
+\end{figure}
+
+For every edge $vx$ of $G$ there are $\ell$ edges of $H$ with tail $v$ and head $x$ if $v\in S$, and $\ell$ edges with tail $x$ and head $v$ if $x\in S$. Let $f$ and $g$ be independent edges of $H$ that cross an odd number of times. We count the possible pairs $\{f,g\}$. Let $f$ and $g$ belong to the edges $\bar f$ and $\bar g$ of~$G$. Their heads are different.
+\begin{enumerate}[label=(\roman*),nosep]
+\item $\bar f$ and $\bar g$ are independent. Then $f$ and $g$ cross as often as $\bar f$ and~$\bar g$. For each of the $w(D)$ possible pairs $\{\bar f,\bar g\}$ there are at most $4\ell^2$ pairs $\{f,g\}$, because both edges have two directions. If no two vertices in $S$ are adjacent, only one direction is possible, and there are at most $\ell^2$ pairs.
+\item $\bar f$ and $\bar g$ have exactly one common endpoint~$v$, and $v$ is the tail of $f$ and of~$g$. There are at most $\ell^2$ such pairs for every pair $\{\bar f,\bar g\}$.
+\item $\bar f$ and $\bar g$ have exactly one common endpoint $v$, and $v$ is the tail of one of the edges $f,g$ and the head of the other. Let $\bar f=vx$ and $\bar g=vy$. If $v$ is the tail of~$f$, then $f$ and $g$ cross in the disk around $v$ exactly if $vy$ comes before $vx$ in the counterclockwise order after the cut. If $v$ is the tail of~$g$, they cross in this disk exactly if $vx$ comes before~$vy$. Outside of the disk they cross as often as $\bar f$ and $\bar g$ in both cases. So the number of crossings is odd in exactly one of the two cases, and again there are at most $\ell^2$ pairs $\{f,g\}$ for every pair $\{\bar f,\bar g\}$.
+\item $\bar f=\bar g=vx$. Since the heads are different, $f$ and $g$ have different directions. Each of them follows $vx$ on the right-hand side, seen from its tail, because it arrives there counterclockwise. So they are on different sides of $vx$, and they do not cross.
+\end{enumerate}
+In (ii) and (iii) we have $v\in S$, and there are $\frac12d_v(d_v-1)$ pairs $\{\bar f,\bar g\}$ with the common endpoint~$v$. So (ii) and (iii) give at most $\frac12\ell^2M_2$ pairs each. If no two vertices in $S$ are adjacent, then (iii) is impossible.
+\end{proof}
+
+\begin{proposition}\label{threshold}
+Let $N$ be an integer, and let $S$ be a set of vertices of a graph $G$ that all have degree at least~$N$. Let $M_1$ and $M_2$ be as above.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item If $G$ has $n\ge1$ vertices, then
+\[
+\iocr(G)\ \ge\ \frac{N-4}{128}\cdot\frac{M_1^2}n-\frac{M_2}4 .
+\]
+\item If $G$ is bipartite with classes $V_1$ and $V_2$, $S\subseteq V_1$ and $|V_2|=m_2\ge1$, then
+\[
+\iocr(G)\ \ge\ \frac{N-4}{32}\cdot\frac{M_1^2}{m_2}-\frac{M_2}2 .
+\]
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+For $N\le4$ or $S=\emptyset$ the right-hand sides are not positive. So let $N\ge5$ and $S\ne\emptyset$, and let $q=\lfloor\frac{N-1}2\rfloor$. Then $q\ge2$, and every vertex in $S$ has degree at least $2q+1$. In (a) let $W$ be the set of all vertices and $b=n$. In (b) let $W=V_2$ and $b=m_2$. For large $\theta$ we have $p=\bigl\lfloor\frac{qM_1}{2b}\theta\bigr\rfloor\ge1$, and \eqref{bal} with $a=\theta M_1$ gives
+\[
+\iocr(H)\ \ge\ pq\,\bigl(q\theta M_1-(p+1)b\bigr)\ \ge\ q\Bigl(\frac{qM_1}{2b}\theta-1\Bigr)\Bigl(\frac{qM_1}2\theta-b\Bigr).
+\]
+We combine this with Lemma~\ref{draw}, divide by $\theta^2$ and let $\theta$ tend to infinity. This gives
+\[
+(2q+1)^2\bigl(4\iocr(G)+M_2\bigr)\ \ge\ \frac{q^3M_1^2}{4n}\qquad\text{and}\qquad(2q+1)^2\bigl(\iocr(G)+\tfrac12M_2\bigr)\ \ge\ \frac{q^3M_1^2}{4m_2}
+\]
+in (a) and (b). Finally $4q^3=(q-1)(2q+1)^2+3q+1$ and $q-1\ge\frac{N-4}2$, so $\frac{q^3}{(2q+1)^2}\ge\frac{N-4}8$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{explicit}]
+(a) We use Proposition~\ref{threshold}(a) for the set $S$ of all vertices and $N=\lceil\delta\rceil$. Then $M_1=2e$ and $M_2\le(\Delta-1)\cdot2e$, so
+\[
+\iocr(G)\ \ge\ \frac{(\delta-4)\,e^2}{32n}-\frac{(\Delta-1)\,e}2\ \ge\ \frac{\delta e^2}{32n}-\frac{e^2}{8n}-\frac{\Delta e}2 ,
+\]
+and $\frac{e^2}{8n}\le\frac{\Delta e}{16}$ because $2e\le\Delta n$. (b) We use Proposition~\ref{threshold}(b) for $S=V_1$ and $N=\lceil\delta\rceil$. Then $M_1=e$ and $M_2\le(\Delta-1)e$.
+\end{proof}
+
+\section{Vertices of large degree}\label{sec:large}
+If some degrees are much larger than the average degree, the term $M_2$ in Proposition~\ref{threshold} is too large. But then these vertices alone already give many crossings.
+\begin{lemma}\label{large}
+Let $U$ be a set of $h\ge1$ vertices of a graph~$G$, and let $\sigma=\sum_{v\in U}d_v$.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item If $G$ has $n$ vertices and $\sigma\ge16n$, then $\iocr(G)\ge\frac{\sigma^3}{512hn}$.
+\item If $G$ is bipartite with classes $V_1$ and $V_2$, $U\subseteq V_1$, $|V_2|=m_2$ and $\sigma\ge8\max(h,m_2)$, then $\iocr(G)\ge\frac{\sigma^3}{128hm_2}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Let $\alpha=\frac{8n}\sigma$ and $\beta=\frac{8h}\sigma$. Then $\alpha+\beta\le\frac{16n}\sigma\le1$. We color the vertices independently at random. A vertex in $U$ becomes red with probability $\alpha$ and blue with probability~$\beta$. All other vertices become blue with probability~$\beta$. Let $G'$ be the bipartite graph that consists of the colored vertices and of all edges with one red and one blue endpoint. Let $n'$ and $e'$ be the numbers of its vertices and edges, and let $w'$ be the number of pairs of independent edges of $G'$ that cross an odd number of times in a drawing $D$ of $G$ with $w(D)=\iocr(G)$. If we delete one edge of each of these pairs, no two independent edges cross an odd number of times. By the theorem of Hanani and Tutte~\cite{C,T} the remaining graph is planar, so it has at most $2n'$ edges. Therefore $w'\ge e'-2n'$. For every $v\in U$ and every neighbor $x$ of $v$, the probability that $v$ is red and $x$ is blue is $\alpha\beta$. So the expected value of $e'$ is $\alpha\beta\sigma$, and the expected value of $n'$ is at most $\alpha h+\beta n$. Two independent edges are both in $G'$ with probability at most $(2\alpha\beta)^2$. Together we get
+\[
+4\alpha^2\beta^2\iocr(G)\ \ge\ \alpha\beta\sigma-2\alpha h-2\beta n\ =\ \frac{64hn}\sigma-\frac{16hn}\sigma-\frac{16hn}\sigma\ =\ \frac{32hn}\sigma .
+\]
+Since $\alpha\beta=\frac{64hn}{\sigma^2}$, this is the claim. (b) Now every vertex in $U$ becomes red with probability $\alpha=\frac{8m_2}\sigma$, every vertex in $V_2$ becomes blue with probability $\beta=\frac{8h}\sigma$, and the other vertices are not colored. Every edge is in $G'$ with probability at most~$\alpha\beta$. So $\alpha^2\beta^2\iocr(G)\ge\alpha\beta\sigma-2\alpha h-2\beta m_2=\frac{32hm_2}\sigma$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{fraction}]
+We may assume $k>0$. We choose $x$ with $0<x<m$ and $k_1=\frac{t(m-x)^2}{16}>k$, and we put $\gamma=\frac{64k}{x^2}$. Let $c=\frac en\ge c_0$, where $c_0$ is sufficiently large. Let $U$ be the set of all vertices with $d_v>2\gamma c$, let $h=|U|$, and let $\sigma$ be the sum of their degrees.
+
+First let $\sigma\ge2xe$. Then $\sigma\ge16n$ and $h<\frac\sigma{2\gamma c}$, and Lemma~\ref{large}(a) gives
+\[
+\iocr(G)\ \ge\ \frac{\sigma^3}{512hn}\ \ge\ \frac{2\gamma c\,\sigma^2}{512n}\ \ge\ \frac{\gamma x^2}{64}\cdot\frac{ce^2}n\ =\ k\,\frac{e^3}{n^2}.
+\]
+Now let $\sigma<2xe$. We use Proposition~\ref{threshold}(a) with $N=\lceil2tc\rceil$ for the set $S$ of all vertices with $2tc\le d_v\le2\gamma c$. By assumption $M_1\ge2me-\sigma>2(m-x)e$, and $M_2\le2\gamma c\cdot2e$. For $c\ge\frac2t$ we get
+\[
+\iocr(G)\ \ge\ \frac{2tc-4}{128}\cdot\frac{4(m-x)^2e^2}n-\gamma ce\ \ge\ \Bigl(k_1-\frac1{8c}-\frac\gamma c\Bigr)\frac{e^3}{n^2},
+\]
+because $\frac{e^2}n=\frac1c\cdot\frac{e^3}{n^2}$ and $ce=\frac1c\cdot\frac{e^3}{n^2}$. For large $c$ this is at least $k\,\frac{e^3}{n^2}$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{mindeg}]
+Part (a) is Theorem~\ref{fraction} for $m=1$. The proof of (b) is similar. We may assume $k>0$. Let $c_1=\frac e{m_1}$ and $c_2=\frac e{m_2}$; both are at least~$c_0$. We choose $x$ with $0<x<1$ and $k_1=\frac{t(1-x)^2}{32}>k$, and we put $\gamma=\frac{128k}{x^2}$. Let $U$ be the set of all $v\in V_1$ with $d_v>\gamma c_1$, let $h=|U|$, and let $\sigma$ be the sum of their degrees.
+
+First let $\sigma\ge xe$. Then $\sigma\ge xc_2m_2$ and $\sigma>\gamma c_1h$, so for large $c_0$ we can use Lemma~\ref{large}(b) and get
+\[
+\iocr(G)\ \ge\ \frac{\sigma^3}{128hm_2}\ \ge\ \frac{\gamma c_1\sigma^2}{128m_2}\ \ge\ \frac{\gamma x^2}{128}\cdot\frac{c_1e^2}{m_2}\ =\ k\,\frac{e^3}{m_1m_2}.
+\]
+Now let $\sigma<xe$. We use Proposition~\ref{threshold}(b) with $N=\lceil tc_1\rceil$ for $S=V_1\setminus U$. Here $M_1=e-\sigma>(1-x)e$ and $M_2\le\gamma c_1e$. For $c_1\ge\frac4t$ we get
+\[
+\iocr(G)\ \ge\ \frac{tc_1-4}{32}\cdot\frac{(1-x)^2e^2}{m_2}-\frac{\gamma c_1e}2\ \ge\ \Bigl(k_1-\frac1{8c_1}-\frac\gamma{2c_2}\Bigr)\frac{e^3}{m_1m_2}. \qedhere
+\]
+\end{proof}
+
+\section{Remarks}\label{sec:rem}
+\paragraph{Larger degrees.} Theorem~\ref{glue} holds for all $i,j,i',j'$. For $i=i'$ and $j=j'$ it reduces the form of a tournament on $S_{2i,2j}$ or $S_{2i,2j-1}$ to two forms with the smaller degree $i$ and to the pairing between two sets of $i+j$ vertices. For $i=1$ and for $i=2$ we have seen that there are always two sets with a nonsingular pairing. For $i=j=3$ this is not always true. Let $T$ be the tournament with the vertices $1,\dots,12$ and with $u\to v$ for $u<v$, except for the four arcs $12\to2$, $11\to4$, $10\to8$ and $7\to5$. Let $L$ and $R$ be two disjoint sets of six vertices. By Lemma~\ref{interp} the sum of $c^L_pc^R_u\,G(x_u,x_p)\,H(x_u,x_p)$ over all $p\in L$ is $0$ for every $u\in R$, and the sum over all $u\in R$ is $0$ for every $p\in L$. So the pairing $C_{L,R}$ does not change if we replace rows and columns of the matrix $T[L,R]$ by their complements. Every entry $1$ of the matrix contributes a form of rank~$1$, so the rank of $C_{L,R}$ is at most the number of these entries. If we exchange $L$ and $R$, the matrix is transposed and replaced by its complement. So it is enough to consider the $462$ partitions of the vertices into two sets of six vertices without an order. A short program (\file{programs/twelve\_vertices.py} in the project) shows that for each of them we can choose the complements such that at most eight entries $1$ remain. But the two spaces have dimension~$9$, so the pairing is never nonsingular. The smallest value of $\kappa$ is~$1$: for $L=\{1,2,3,5,8,9\}$ the rank is~$8$, since this is already the rank if $x_v$ is the element of the field $\F[z]/(z^4+z+1)$ with $16$ elements whose coordinates in the basis $1,z,z^2,z^3$ are the binary digits of~$v$, beginning with the lowest one.
+
+\section{The formal proof and the sources}\label{sec:lean}
+The Lean project, a workflow that checks it automatically, and the program for Section~\ref{sec:rem} are available at \url{https://github.com/philipphungerlaender-coder/odd-crossing-lemma}. All versions are archived on Zenodo, doi:10.5281/zenodo.25823183. The file \file{Challenge.lean} contains all definitions and the twelve statements in the first part of Table~\ref{tab:lean}. The definitions of a graph and a drawing are the ones in OpenAI's formal proof for complete graphs~\cite{OAIn}, and $\iocr$ is defined as in Section~1. The proof uses only the three standard axioms of Lean.
+\begin{table}[t]
+\centering\small\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ll}
+\toprule
+here & in Lean\\
+\midrule
+$\iocr(G)\le\crn(G)$ & \file{independentOddCrossingNumber\_le}\\
+Theorem~\ref{main} (a) & \file{crossing\_lemma}, \file{crossing\_lemma\_constant}\\
+Theorem~\ref{main} (b) & \file{crossing\_lemma\_bipartite}\\
+Theorem~\ref{mindeg} (a) & \file{crossing\_lemma\_min\_degree}\\
+Theorem~\ref{mindeg} (b) & \file{crossing\_lemma\_min\_degree\_bipartite}\\
+Theorem~\ref{fraction} & \file{crossing\_lemma\_large\_fraction}\\
+Theorem~\ref{explicit} (a), (b) & \file{min\_degree\_bound}, \file{min\_degree\_bound\_bipartite}\\
+Corollary~\ref{regular} & \file{regular\_bound}, \file{regular\_bound\_bipartite}\\
+Theorem~\ref{tour} & \file{localForm\_nonsingular}\\
+\midrule
+Theorem~\ref{transfer} & \file{transfer}\\
+Lemma~\ref{interp}, Lemma~\ref{basic} (a), (b) & \file{sum\_nodeWeight\_pow}, \file{detector\_zero}, \file{finrank\_radical\_shift}\\
+Theorem~\ref{glue} (a), (b) & \file{radical\_glue\_pair}, \file{radical\_minus\_pair}\\
+Lemma~\ref{g} (a), (b), (c), (d) & \file{pairValue\_eq}, \file{bv\_eq\_dd}, \file{bv\_switch}, \file{per\_sink}\\
+Proposition~\ref{two} & \file{detector\_one}, \file{radicalBound\_two}\\
+Proposition~\ref{red} & \file{radicalBound\_double}, \file{radicalBound\_double\_sub}\\
+Lemma~\ref{system} & \file{pairRank\_of\_system}, \file{pairRank\_of\_equations}\\
+Propositions~\ref{even} and~\ref{ruleQ} & \file{pairRank\_of\_goodCycle}, \file{pairRank\_of\_ruleQ}\\
+Lemma~\ref{spider} (a), (b) & \file{redei}, \file{spiders}\\
+Lemma~\ref{chains} & \file{F\_path}, \file{F\_nil}\\
+Theorem~\ref{four} & \file{card\_goodCycle}, \file{exists\_goodCycle}\\
+Theorem~\ref{odd}, Corollary~\ref{exQ} & \file{card\_ruleQ}, \file{exists\_ruleQ}\\
+Theorem~\ref{balanced}, Lemma~\ref{der} & \file{detector\_balanced}, \file{arc\_root}\\
+Lemma~\ref{draw} & \file{par\_arm}, \file{card\_tailPairs\_le}, \file{card\_tailPairs\_one}\\
+Proposition~\ref{threshold} (a), (b) & \file{star\_bound}, \file{bipartite\_star\_bound}\\
+Lemma~\ref{large} & \file{large\_degree\_bound\_of\_neighbors}\\
+Lemma~\ref{matrix} & \file{exists\_parityForm}, \file{par\_of\_ends}\\
+Lemmas~\ref{dim} and~\ref{iso} & \file{Frame.finrank\_lam}, \file{Frame.finrank\_ev}\\
+Lemma~\ref{exch} & \file{exists\_exchange}, \file{ex\_injective}, \file{Frame.trivials\_injective}\\
+Proposition~\ref{kernel} & \file{Frame.local\_equation}, \file{Frame.descent}, \file{Frame.card\_cross}\\
+Lemma~\ref{factor} & \file{Frame.RA\_shift}, \file{Frame.RB\_shift}\\
+\bottomrule
+\end{tabular}
+\caption{The statements in this paper and in Lean. The first part contains the twelve statements in \file{Challenge.lean}.}\label{tab:lean}
+\end{table}
+
+The names in Table~\ref{tab:lean} belong to the namespace \file{OddCrossing}, and for Lemmas~\ref{g}, \ref{spider} and~\ref{chains}, Theorems~\ref{four} and~\ref{odd} and Corollary~\ref{exQ} to the namespace \file{TournamentParity}. Some of the auxiliary statements have a slightly different form in Lean. The formal proof differs from the text in the following points.
+\begin{enumerate}[label=\textup{(\arabic*)},nosep]
+\item It proves Theorem~\ref{glue} without Proposition~\ref{cluster} and Lemma~\ref{basic}(c). All points are chosen at once as multiples of powers of one variable~$\varepsilon$. For example, in (a) the vertices in $R$ get the points~$x_u$, the vertex $u_0$ gets $\varepsilon^2$, and the vertices in $L$ get $\varepsilon^4/y_p$. Then the limit matrix has one block for each of the two smaller forms and two blocks for the pairing.
+\item It proves Proposition~\ref{two} directly, with a derivation of the field~$K$, and not by gluing. So it does not need Lemma~\ref{half}.
+\item Step~2 in the proof of Theorem~\ref{four} uses a tournament with two vertices to which all other vertices have arcs, and Lemma~\ref{spider}(a), instead of the transitive tournament.
+\item It does not draw the graph $H$ in Lemma~\ref{draw}, but writes down its matrix $J$ from Lemma~\ref{matrix} directly.
+\item In Lemma~\ref{large} it uses the case $q=1$ of Theorem~\ref{transfer}, where the condition on the tournaments holds by Lemma~\ref{basic}(a), instead of the theorem of Hanani and Tutte. Its constant is $\frac1{4096}$ instead of $\frac1{512}$ and~$\frac1{128}$, and its assumptions are $\sigma\ge16h$ and $\sigma\ge32n$ in (a) and $\sigma\ge16h$ and $\sigma\ge32m_2$ in~(b). This does not change the theorems.
+\item In the proof of Lemma~\ref{matrix} the edges are arbitrary arcs and not polygonal. For independent edges $f$ and $g$ the difference $f(s)-g(t)$, with values in the complex plane, is not $0$ on the boundary of the square $[0,1]^2$. The parity of the number of crossings of $f$ and $g$ is the change of sign of a continuous square root of this difference if we go around the boundary once.
+\item In Theorem~\ref{explicit} the numbers $\delta$ and $\Delta$ are integers in Lean. The general case follows if we round $\delta$ up and $\Delta$ down.
+\end{enumerate}
+
+\paragraph{What is taken from other work.}
+\begin{itemize}[nosep]
+\item OpenAI~\cite{OAIn,OAI}: the method of evaluating polynomials at pairs of crossing edges, the pairing of cycles~\cite[Lemma~2.1]{OAIn}, and the Lean definitions of graphs and drawings. The Lean project contains $176$ unchanged files from OpenAI's repository. They are used for these definitions and for the fact that every graph has a drawing.
+\item Hungerl\"ander~\cite{H}: stresses for arbitrary graphs, their dimension (Lemma~10), the isotropic space (Lemma~11), the exchange lemma (Lemma~9), and the bipartite version (Section~3).
+\item Schaefer and \v Stefankovi\v c~\cite{SS}: the pairing of edges modulo~$2$ for the independent odd crossing number (Section~3), the form of a tournament, and the case $|A-B|\le1$ (Theorem~3). Our matrix $J$ in Lemma~\ref{matrix} agrees with their pairing for independent edges. But we define it in another way, and its entries for edges with a common endpoint can be different. The proof in Appendix~\ref{app:balanced} is a shorter version of theirs. Step~1 is their Lemma~6.1, and Lemma~\ref{der} and Step~2 correspond to their Lemmas~8.1 and~6.4. We test with transposed polynomials. Therefore the decomposition into symmetric polynomials in their Lemmas~6.2 and~6.3 is not necessary. Schulze uses the same idea for the case $|A-B|=1$ in~\cite[Lemma~3.12]{Sch2}.
+\item Nie~\cite{Ni}: the transfer theorem with a condition on one class only (Theorem~2.1), the main steps of its proof, namely one potential for every vertex, the equation at one star (Lemma~4.1) and the division by one linear factor (Lemma~4.2), and the derivation of a bound like Theorem~\ref{main} from it (proof of Theorem~1.1), with an unequal random partition of the vertices for all graphs, with a random choice of vertices in one class for bipartite graphs, and with the same choice of the integer~$p$. For this purpose Uyar~\cite[Section~3.1]{U} used random partitions with equal probabilities before, and Alm\'asi and T\'oth~\cite[proof of Theorem~3]{AT} with unequal probabilities.
+\item Schulze~\cite{Sch}: the conjecture that the form is always nonsingular (Conjecture~D), the function $g$ and Lemma~\ref{g}(a) and~(c), Lemma~\ref{half} (Lemma~8.1 there), Theorem~\ref{four} (Theorem~3.3 there), and the case $\min(A,B)\le3$ for at least five vertices (Theorem~1.1 there), which contains Proposition~\ref{two} for $B\ge2$. For $\min(A,B)=3$ he uses the partitions from Theorem~\ref{four} (Theorems~3.4 to~3.6 and Lemma~3.7 there). Schulze also moves the variables of several vertices to the same point: one vertex after the other in Theorem~2.5, and whole blocks at the same time, with a common parameter~$\varepsilon$, in Lemma~2.6 and in Theorems~7.3 and~7.5. For two blocks of equal size the value of $g$ is the determinant of the matrix of the coefficients in a part of his limit matrix (Theorem~7.3(3)), and for $\min(A,B)=4$ he gets a criterion with six blocks (Theorem~7.3(4)). For special numbers of vertices his Theorem~7.5 gives a sufficient condition with two determinants and with the alternating form that he uses if the smaller degree is less by two. He also has a second parity lemma, for tournaments with $4s+6$ vertices (Lemma~3.7), with other conditions than Theorem~\ref{odd}. For $\min(A,B)=4$ his infinite families contain all tournaments that arise from a tournament with an even number $2m\ge4$ of vertices if every vertex is replaced by a tournament with three vertices (Theorem~8.2). New here, as far as we know, are the limit form~$\cU$, the reduction to forms of smaller degree on both parts for arbitrary $i,j,i',j'$, and the rules in Propositions~\ref{even} and~\ref{ruleQ} for $i=i'=2$. For parts with an even number of vertices four values of $g$ are enough, so that Theorem~\ref{four} applies; for parts with an odd number of vertices we need Theorem~\ref{odd}.
+\end{itemize}
+New, as far as we know, are Theorems~\ref{main} to~\ref{tour}, Proposition~\ref{cluster} and the gluing theorem (Theorem~\ref{glue}), Propositions~\ref{even} and~\ref{ruleQ}, Theorem~\ref{odd}, the proof of Theorem~\ref{four}, the splitting of the stars into overlapping pieces with Lemma~\ref{draw} and Proposition~\ref{threshold}, and the formal proofs.
+
+\section*{Tool and computational resource disclosure}
+This section follows the recommendation of the Leiden Declaration on Artificial Intelligence and Mathematics~\cite{LD}. The main tool was the large language model Claude Opus~5.6 (Anthropic), called the model below.
+
+\paragraph{Role of the author.} The author initiated and directed this work. He chose the research direction, set the goals, and decided which questions were pursued and which results are in the paper. He also designed the checks: nothing is stated as a theorem or corollary unless it is proved in Lean, and models from three companies checked a draft. He has personally read all definitions, all formal statements and all written proofs, and has checked the written proofs step by step. He has compiled the Lean project on his own computer and checked that the theorems depend only on the three standard axioms. The author assumes responsibility for all content.
+
+\paragraph{Use of AI.} The model developed most of the mathematical arguments, wrote the new parts of the Lean proof (see Section~\ref{sec:lean}), searched the literature and drafted the text. The other arguments come mainly from earlier work, which is cited where it is used. Some parts were first found with other models of Anthropic: a special case of Proposition~\ref{cluster} for a related form and the first proof of Theorem~\ref{odd} with Claude Fable~5.2, and first versions of Theorem~\ref{fraction} and of the treatment of the vertices of large degree with Claude Opus~5.5. The proofs in this paper were written with Claude Opus~5.6. Claude Fable~5.2 (Anthropic), GPT-6.3 Astra (OpenAI) and Gemini~4 Neon (Google) checked a draft in separate sessions, and so did the model itself without the context of this work. They found no error in the theorems or their proofs; their corrections, mainly to the attribution to Schulze and Nie, to references, to remarks and to the description of the formal proof, have been taken into account.
+
+\paragraph{Status of verification.} All theorems and corollaries are proved formally in Lean~4 (see Section~\ref{sec:lean}); the parts of the paper without a formal proof are listed in Section~1. Lean cannot check whether the definitions and statements in the file \file{Challenge.lean} describe the intended objects. The author has read them and confirmed that they do. The model has compared the statements about earlier work with the sources or, for a few older papers that were not accessible, with later papers that cite them. The author has looked up all references that are available online. The proofs in the preprints by other authors that are cited for comparison were not checked.
+
+\paragraph{Software and resources.} The formal proof uses Lean~4.34.1 and Mathlib. The new part has about $14{,}600$ lines. The whole project, without Mathlib, compiles in less than seven minutes on a computer with two processor cores and $8$~GB of memory. The program \file{comparator} from the Lean project has compared the definitions and statements with \file{Challenge.lean} and has checked the proof with the kernel of Lean and with the independent kernels nanoda and con-ron. The computation in Section~\ref{sec:rem} and direct counts for Theorems~\ref{four} and~\ref{odd} for up to $14$ vertices were done with short programs in Python and~C++.
+
+\appendix
+\section{A proof of the transfer theorem}\label{app:transfer}
+We prove Theorem~\ref{transfer}. We follow Nie~\cite[Sections~3 and~4]{Ni}, whose proof extends the one in~\cite[Sections~2 and~3]{H}, and we give all details for bipartite graphs.
+
+Let $H$, $p$, $q$, $a$ and $b$ be as in Theorem~\ref{transfer}, and let $R=e_H-(q+1)a-(p+1)b+(p+1)(q+1)$. We have to show that $\iocr(H)\ge pqR$. Since $e_H\le ab$, we have $R\le(a-p-1)(b-q-1)$. If $b\le q$, then $p<a$ by assumption, and $R\le0$. So we may assume that $b\ge q+1$. If a vertex in $V_1$ has degree at most $q+1$, we delete it. This does not increase $\iocr(H)$, and it does not decrease~$R$. We repeat this as long as it is possible. If no vertex in $V_1$ remains, then $R=(p+1)(q+1-b)\le0$. So we may assume that $a\ge1$ and that every vertex in $V_1$ has degree at least $q+2$.
+
+Let $F$ be the set of the edges of~$H$. An edge $f\in F$ has the endpoints $\alpha(f)\in V_1$ and $\beta(f)\in V_2$. We fix a drawing $D$ of~$H$ and have to show that $w(D)\ge pqR$. For every vertex we take a variable, $t_i$ for $i\in V_1$ and $s_v$ for $v\in V_2$. In this section $K$ is the field of rational functions in all these variables over~$\F$, and $S_{A,B}$ is the space of all polynomials over $K$ in two variables $X$ and $Y$ of degree less than $A$ in $X$ and less than $B$ in~$Y$. For an edge $f$ let $t_f=t_{\alpha(f)}$ and $s_f=s_{\beta(f)}$, and for a polynomial $\varphi$ in $X$ and $Y$ let $\varphi(f)=\varphi(t_f,s_f)$. If $z=(z(f))_{f\in F}$ is a vector over~$K$, let $\varphi z$ be the vector with the entries $\varphi(f)z(f)$. We call $z$ a \emph{cycle} if for every vertex the sum of $z(f)$ over all edges $f$ at this vertex is~$0$.
+
+\paragraph{The matrix of the drawing.} For a statement $E$ let $[E]=1$ if $E$ is true and $[E]=0$ otherwise.
+\begin{lemma}\label{matrix}
+There are a matrix $J=(J(f,g))_{f,g\in F}$ over $\F$ and linear functions $\omega_u:K^F\to K$, one for every vertex $u$ of~$H$, with the following properties.
+\begin{enumerate}[label=\textup{(\alph*)},nosep]
+\item For independent edges $f,g$ we have $J(f,g)=1$ if and only if $f$ and $g$ cross an odd number of times.
+\item $J(f,g)+J(g,f)=[\alpha(f)=\alpha(g)]+[\beta(f)=\beta(g)]$ for all $f,g\in F$.
+\item $\sum_{g}J(f,g)z(g)=\omega_{\alpha(f)}(z)+\omega_{\beta(f)}(z)$ for every cycle $z$ and every $f\in F$.
+\item $\sum_{f,g}J(f,g)z(f)z'(g)=0$ for all cycles $z$ and $z'$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+As in the proof of Lemma~\ref{draw} we may assume that the edges are polygonal arcs, and we may assume that they are in general position. For every vertex $u$ let $r_u$ be the vertical ray that starts at $u$ and goes upwards. For an edge $f$ let $\rho(u,f)$ be the number of crossings of $r_u$ and $f$ modulo $2$ if $u$ is not an endpoint of~$f$, and $\rho(u,f)=0$ otherwise. For two vertices let $\varepsilon(u',u)=1$ if $u'$ is to the left of~$u$, and $\varepsilon(u',u)=0$ otherwise. We write $u\in f$ if $u$ is an endpoint of $f$ and define
+\[
+J(f,g)=\sum_{u\in g}\rho(u,f)+\sum_{u\in f}\rho(u,g)+\sum_{u\in f,\,u'\in g}\varepsilon(u',u),\qquad\omega_u(z)=\sum_{g}\rho(u,g)z(g).
+\]
+(a) We extend $f$ to a closed curve: we add the parts of the rays from its two endpoints up to a horizontal line above the drawing, and a half-circle above this line. We do the same with~$g$. The two closed curves cross an even number of times. The first two sums count the crossings of $f$ with the rays of $g$ and of $g$ with the rays of~$f$. The rays do not cross each other. The two half-circles cross, and then only once, if and only if exactly one endpoint of $g$ is between the endpoints of $f$ in the order from left to right, and this holds if and only if the third sum is~$1$. So the number of crossings of $f$ and $g$ is $J(f,g)$ modulo~$2$.
+
+(b) The first two sums are the same for $J(g,f)$. So $J(f,g)+J(g,f)$ is the number of pairs of different vertices $u\in f$, $u'\in g$ modulo~$2$. There are $4$, $3$ or $2$ such pairs if $f$ and $g$ have no, one or two common endpoints.
+
+(c) If we insert the definition of $J$ and sum over $g$, the first and the third sum give $0$, because the sum of $z(g)$ over all edges $g$ at $u$ or at $u'$ is~$0$. The second sum gives the right-hand side.
+
+(d) By (c) the sum is $\sum_fz(f)\bigl(\omega_{\alpha(f)}(z')+\omega_{\beta(f)}(z')\bigr)=\sum_u\omega_u(z')\sum_{f\ni u}z(f)=0$.
+\end{proof}
+
+\paragraph{Stresses.} Let $\Lambda$ be the space of all $z\in K^F$ with
+\begin{equation}\label{moments}
+\sum_{\alpha(f)=i}s_f^c\,z(f)=0\quad(i\in V_1,\ 0\le c\le q),\qquad\sum_{\beta(f)=v}t_f^c\,z(f)=0\quad(v\in V_2,\ 0\le c\le p).
+\end{equation}
+Then $\varphi z$ is a cycle for all $z\in\Lambda$ and $\varphi\in S_{p+1,q+1}$. Let $\cM$ be the space of all families of polynomials $g_i(Y)$ of degree at most $q$, for $i\in V_1$, and $h_v(X)$ of degree at most $p$, for $v\in V_2$, such that $g_i(s_v)=h_v(t_i)$ for every edge with endpoints $i\in V_1$ and $v\in V_2$. Every $\varphi\in S_{p+1,q+1}$ gives such a family, namely $g_i(Y)=\varphi(t_i,Y)$ and $h_v(X)=\varphi(X,s_v)$. We call these families \emph{trivial}. They form a subspace $\cM_0$ of dimension $(p+1)(q+1)$, because $b>q$ and so $\varphi$ is determined by the polynomials $\varphi(X,s_v)$. Let $\mu=\dim\cM-(p+1)(q+1)$.
+\begin{lemma}\label{dim}
+$\dim\Lambda=R+\mu$.
+\end{lemma}
+\begin{proof}
+The conditions \eqref{moments} are $(q+1)a+(p+1)b$ linear equations. If we multiply them by coefficients $g_{i,c}$ and $h_{v,c}$ and add them, then the coefficient of $z(f)$ in the sum is $g_{\alpha(f)}(s_f)+h_{\beta(f)}(t_f)$ with $g_i=\sum_cg_{i,c}Y^c$ and $h_v=\sum_ch_{v,c}X^c$. So the space of all linear dependences of the equations is~$\cM$, the rank of the system is $(q+1)a+(p+1)b-\dim\cM$, and $\dim\Lambda=e_H-(q+1)a-(p+1)b+\dim\cM$.
+\end{proof}
+
+\paragraph{Evaluation at pairs of edges.} Let $\cT$ be the set of all ordered pairs $(f,g)$ of independent edges with $J(f,g)=1$. By Lemma~\ref{matrix} we have $|\cT|=2w(D)$, and if $(f,g)$ is in $\cT$, then also $(g,f)$. We consider families $\zeta_{x,y}=\sum x^ky^lz_{kl}$ with $z_{kl}\in\Lambda$ and $0\le k<p$, $0\le l<q$. They form a space of dimension $pq\dim\Lambda$. For $f\in F$ let $\zeta_f=\zeta_{t_f,s_f}\in\Lambda$. Let $\cZ$ be the space of all these families with $\zeta_f(g)=0$ for all $(f,g)\in\cT$.
+\begin{lemma}\label{iso}
+$w(D)\ge pq\dim\Lambda-\dim\cZ$.
+\end{lemma}
+\begin{proof}
+For $f,g\in F$ let $C(f,g)=(t_f+t_g)(s_f+s_g)$. This is not $0$ if and only if $f$ and $g$ are independent. So
+\[
+\br{\xi,\xi'}=\sum_{(f,g)\in\cT}C(f,g)\,\xi(g,f)\,\xi'(f,g)
+\]
+is a nondegenerate bilinear form on~$K^{\cT}$. The vectors $\xi$ with $\xi(f,g)=\zeta_f(g)$ for a family $\zeta$ form a space of dimension $pq\dim\Lambda-\dim\cZ$. We show that $\br{\xi,\xi'}=0$ for any two such vectors. Then the dimension is at most $\frac12|\cT|=w(D)$. We may assume that $\zeta_{x,y}=\psi(x,y)z$ and $\zeta'_{x,y}=\psi'(x,y)z'$ with $\psi,\psi'\in S_{p,q}$ and $z,z'\in\Lambda$. Since $C(f,g)=0$ for all pairs that are not independent,
+\[
+\br{\xi,\xi'}=\sum_{f,g\in F}J(f,g)\,C(f,g)\,\psi(g)z(f)\,\psi'(f)z'(g).
+\]
+We expand $C(f,g)=t_fs_f+t_fs_g+t_gs_f+t_gs_g$. Each of the four terms has the form $\vartheta(f)\vartheta'(g)$ with $\vartheta,\vartheta'\in S_{2,2}$. Its contribution is $\sum_{f,g}J(f,g)\,(\vartheta\psi'z)(f)\,(\vartheta'\psi z')(g)$. Here $\vartheta\psi'$ and $\vartheta'\psi$ are in $S_{p+1,q+1}$, so $\vartheta\psi'z$ and $\vartheta'\psi z'$ are cycles, and the sum is $0$ by Lemma~\ref{matrix}(d).
+\end{proof}
+\begin{proposition}\label{kernel}
+$\dim\cZ\le pq\mu$.
+\end{proposition}
+With Lemmas~\ref{iso} and~\ref{dim} this proves Theorem~\ref{transfer}, since it gives $w(D)\ge pq(\dim\Lambda-\mu)=pqR$. The rest of this section is the proof of Proposition~\ref{kernel}. For $\zeta\in\cZ$, $\psi\in S_{p,q}$, $i\in V_1$ and $v\in V_2$ let
+\[
+g_i^\psi(y)=\omega_i\bigl(C_{t_i,y}\,\psi\,\zeta_{t_i,y}\bigr),\quad h_v^\psi(x)=\omega_v\bigl(C_{x,s_v}\,\psi\,\zeta_{x,s_v}\bigr),\qquad\text{where }C_{x,y}(X,Y)=(x+X)(y+Y).
+\]
+These are polynomials of degree at most $q$ and~$p$. Let $f$ be the edge with endpoints $i$ and $v$, and let $x=t_i$ and $y=s_v$. The cycle $C_{t_i,s_v}\psi\,\zeta_f$ is $0$ at all edges that have a common endpoint with~$f$, and it is $0$ at all independent edges $g$ with $J(f,g)=1$, because $\zeta\in\cZ$. So Lemma~\ref{matrix}(c) gives $g_i^\psi(s_v)=h_v^\psi(t_i)$. Hence these polynomials form a family in~$\cM$. We assign this family, modulo $\cM_0$, to~$\psi$. So every $\zeta\in\cZ$ gives a linear map $\Theta(\zeta):S_{p,q}\to\cM/\cM_0$, and $\Theta(\zeta)$ depends linearly on~$\zeta$. The space of all linear maps from $S_{p,q}$ to $\cM/\cM_0$ has dimension $pq\mu$. So it is enough to show that $\Theta$ is injective.
+
+\begin{lemma}\label{exch}
+For every linear map $\mathsf P:S_{p,q}\to S_{p+1,q+1}$ there is a linear map $\mathsf W:S_{p+1,q+1}\to S_{p,q}$ with $\mathsf W(C_{x,y}\psi)(x,y)=\mathsf P(\psi)(x,y)$ for all $\psi\in S_{p,q}$.
+\end{lemma}
+Here $\mathsf W$ acts on polynomials in $X$ and $Y$, and $x$ and $y$ are parameters. After that we insert $X=x$ and $Y=y$.
+\begin{proof}
+We begin with one variable. Let $U_k$ be the space of all polynomials of degree less than $k$ in~$X$. For a linear map $\mathsf W:U_{k+1}\to U_k$, $k\ge1$, let $\mathsf W^\sharp(\psi)(x)=\mathsf W((x+X)\psi)(x)=x\,\mathsf W(\psi)(x)+\mathsf W(X\psi)(x)$ for $\psi\in U_k$. This defines a linear map $\mathsf W^\sharp:U_k\to U_{k+1}$. Suppose that $\mathsf W^\sharp=0$. If $\varphi=(r_1+X)\cdots(r_k+X)$ with different $r_1,\dots,r_k\in K$, then $\mathsf W(\varphi)$ has the zeros $r_1,\dots,r_k$, and its degree is less than~$k$. So $\mathsf W(\varphi)=0$. These products span $U_{k+1}$, and so $\mathsf W=0$. Hence $\mathsf W\mapsto\mathsf W^\sharp$ is injective, and it is bijective since both spaces of linear maps have dimension $k(k+1)$. The map $\mathsf W\mapsto\bigl(\psi\mapsto\mathsf W(C_{x,y}\psi)(x,y)\bigr)$ in the lemma is the tensor product of two such maps, for the variables $X$ and~$Y$. So it is also bijective.
+\end{proof}
+
+\paragraph{Potentials with a correction.} Suppose that $\Theta$ is not injective. We choose $\zeta\ne0$ with $\Theta(\zeta)=0$ such that the degree of $\zeta$ in $x$ is as small as possible. For every $\psi\in S_{p,q}$ the family $g_i^\psi,h_v^\psi$ is trivial, so it belongs to a unique polynomial $\mathsf P(\psi)\in S_{p+1,q+1}$. This defines a linear map~$\mathsf P$. Let $\mathsf W$ be the map from Lemma~\ref{exch}. For $\varphi\in S_{p+1,q+1}$ let
+\[
+R_i(\varphi)(y)=\omega_i(\varphi\,\zeta_{t_i,y})+\mathsf W(\varphi)(t_i,y),\qquad R'_v(\varphi)(x)=\omega_v(\varphi\,\zeta_{x,s_v})+\mathsf W(\varphi)(x,s_v).
+\]
+These are polynomials of degree less than $q$ and less than~$p$. The choice of $\mathsf W$ means that
+\begin{equation}\label{vanish}
+R_i(C_{t_i,y}\psi)(y)=0\quad\text{and}\quad R'_v(C_{x,s_v}\psi)(x)=0\qquad\text{for all }\psi\in S_{p,q}.
+\end{equation}
+If $f$ is the edge with endpoints $i$ and $v$, then Lemma~\ref{matrix}(c) for the cycle $\varphi\zeta_f$ gives
+\begin{equation}\label{along}
+\sum_{g}J(f,g)\,\varphi(g)\,\zeta_f(g)=R_i(\varphi)(s_v)+R'_v(\varphi)(t_i),
+\end{equation}
+because the two terms $\mathsf W(\varphi)(t_i,s_v)$ cancel. Only edges $g$ that have a common endpoint with $f$ contribute to the left-hand side, because $\zeta\in\cZ$.
+\begin{lemma}\label{factor}
+If $\varphi(t_i,Y)=0$, then $R_i(\varphi)=0$. If $\varphi(X,s_v)=0$, then $R'_v(\varphi)=0$.
+\end{lemma}
+\begin{proof}
+In the first case $\varphi$ is a linear combination of products $(t_i+X)X^c(r_1+Y)\cdots(r_q+Y)$ with $0\le c<p$ and different $r_1,\dots,r_q\in K$. For such a product \eqref{vanish} shows that $R_i(\varphi)$ has the $q$ zeros $r_1,\dots,r_q$. Its degree is less than~$q$, so it is~$0$. The second case is the same with exchanged roles.
+\end{proof}
+So $R_i(\varphi)$ depends only on the polynomial $\varphi(t_i,Y)$.
+
+\paragraph{The star of a vertex in $V_1$.} We fix $i\in V_1$. Let $d\ge q+2$ be its degree, let $f_1,\dots,f_d$ be the edges at~$i$, and let $s_j=s_{f_j}$. We put $L_{jl}=J(f_j,f_l)$. By Lemma~\ref{matrix}(b) we have $L_{jl}+L_{lj}=1$ for $j\ne l$. So there is a tournament with the vertices $1,\dots,d$ that contains the arc $j\to l$ for $j\ne l$ if and only if $L_{jl}=1$. Let $Z_l(y)=\zeta_{t_i,y}(f_l)$ and $\varrho_c=R_i(Y^c)$ for $0\le c\le q$. All these polynomials in $y$ have degree less than~$q$. For $0\le c<q$ we use \eqref{along} for $f=f_j$ and $\varphi=(s_j+Y)Y^c$. Since $\varphi(X,s_j)=0$, the term with $R'_v$ is $0$ by Lemma~\ref{factor}, and the edges at the other endpoint of~$f_j$, including $f_j$ itself, do not contribute. So
+\begin{equation}\label{starsum}
+\varrho_{c+1}(s_j)+s_j\,\varrho_c(s_j)=\sum_{l\ne j}L_{jl}\,(s_j+s_l)\,s_l^c\,Z_l(s_j)\qquad(1\le j\le d,\ 0\le c<q).
+\end{equation}
+Let $\lambda_j=\prod_{l\ne j}(s_j+s_l)^{-1}$. By Lemma~\ref{interp}, for the points $s_1,\dots,s_d$, we have
+\begin{equation}\label{lagrange}
+\sum_{j=1}^d\lambda_j\,g(s_j)=0\qquad\text{for every polynomial $g$ of degree at most }d-2.
+\end{equation}
+By \eqref{moments} we have $\sum_ls_l^cZ_l(y)=0$ for $0\le c\le q$. These are $q+1$ independent equations for the vector $(Z_1(y),\dots,Z_d(y))$. By \eqref{lagrange} the $d-q-1$ independent vectors $(\lambda_ls_l^k)_l$ with $0\le k<d-q-1$ satisfy them, so they form a basis of the space of solutions. Hence there is a polynomial $\chi\in S_{q,d-q-1}$ with $Z_l(y)=\lambda_l\,\chi(y,s_l)$ for all~$l$. We insert this in \eqref{starsum}, multiply by $\lambda_js_j^k$ with $0\le k<d-q-1$ and take the sum over~$j$. The left-hand side becomes $0$ by \eqref{lagrange} for the polynomial $g(y)=y^k(\varrho_{c+1}(y)+y\varrho_c(y))$, whose degree is at most $q+k\le d-2$. So
+\[
+\sum_{j\to l}\lambda_j\lambda_l\,(s_j+s_l)\,\chi(s_j,s_l)\,s_l^c\,s_j^k=0\qquad(0\le c<q,\ 0\le k<d-q-1).
+\]
+This means that $\Phi(\chi,\chi')=0$ for all $\chi'\in S_{q,d-q-1}$, where $\Phi$ is the form of our tournament for the points $s_1,\dots,s_d$. By the assumption of the theorem we have $\chi=0$. So $Z_l=0$ for all~$l$. Then by \eqref{starsum} the polynomial $\varrho_{c+1}(y)+y\varrho_c(y)$ of degree at most $q$ has the $d>q$ zeros $s_1,\dots,s_d$. Hence $\varrho_{c+1}=y\varrho_c$ for $0\le c<q$ and $\varrho_q=y^q\varrho_0$. Since the degree of $\varrho_q$ is less than~$q$, we get $\varrho_0=0$, and all $\varrho_c$ are~$0$. So $R_i=0$ by Lemma~\ref{factor}.
+
+\paragraph{Division.} We have shown that $R_i=0$ for all $i\in V_1$, and that the polynomial $\zeta_{x,y}(f)$ is $0$ for $x=t_f$, for all $f\in F$. So $\zeta_{x,y}(f)=(x+t_f)\,\zeta'_{x,y}(f)$ with polynomials $\zeta'_{x,y}(f)$ of degree at most $p-2$ in $x$ and at most $q-1$ in~$y$. We show that $\zeta'$ is a family of vectors in~$\Lambda$, that $\zeta'\in\cZ$, and that $\Theta(\zeta')=0$. Since $\zeta'\ne0$ has a smaller degree in $x$ than~$\zeta$, this is a contradiction. (For $p=1$ the degree of $\zeta$ in $x$ is~$0$, so $\zeta=0$ and we are done.)
+\begin{itemize}[nosep]
+\item At a vertex $i\in V_1$ the sum in \eqref{moments} for $\zeta$ is $x+t_i$ times the sum for~$\zeta'$, so the latter is~$0$. At a vertex $v\in V_2$ let $\eta_c=\sum_{\beta(f)=v}t_f^c\,\zeta'_{x,y}(f)$. The equations for $\zeta$ say that $x\eta_c+\eta_{c+1}=0$ for $0\le c\le p$. So $\eta_p=x^p\eta_0$. The degree of $\eta_p$ in $x$ is less than~$p$, hence $\eta_0=0$, and $\eta_c=0$ for $0\le c\le p+1$.
+\item If $(f,g)\in\cT$, then $0=\zeta_f(g)=(t_f+t_g)\,\zeta'_f(g)$ and $t_f\ne t_g$, so $\zeta'_f(g)=0$.
+\item We have $C_{x,y}\psi\,\zeta'_{x,y}=(y+Y)\psi\,\zeta_{x,y}$ for $\psi\in S_{p,q}$. Let $\mathsf P'(\psi)(x,y)=\mathsf W((y+Y)\psi)(x,y)$. This is a polynomial in~$S_{p,q+1}$. Since $R_i=0$, we have $\omega_i((y+Y)\psi\,\zeta_{t_i,y})=\mathsf P'(\psi)(t_i,y)$. The polynomial $(s_v+Y)\psi$ is $0$ for $Y=s_v$, so $R'_v((s_v+Y)\psi)=0$ by Lemma~\ref{factor}, and $\omega_v((s_v+Y)\psi\,\zeta_{x,s_v})=\mathsf P'(\psi)(x,s_v)$. So the family of $\zeta'$ and $\psi$ is the trivial family of $\mathsf P'(\psi)$.
+\end{itemize}
+This completes the proof of Theorem~\ref{transfer}.
+
+\section{A proof of the balanced case}\label{app:balanced}
+We prove Theorem~\ref{balanced}. This is a short version of the proof in~\cite[Sections~6 to~8]{SS}. Let $q\ge1$, and let $T$ be a tournament on a set $P$ with $|P|=2q+1$. We use the notation of Section~1. In particular, $c_u$ and $x_u$ belong to the vertex $u\in P$, and $\sum_{u\to v}$ is the sum over all arcs of~$T$.
+\begin{lemma}\label{der}
+Let $a_{uv}\in K$ for all arcs $u\to v$, and let $\sum_{u\to v}c_uc_v\,x_v\,a_{uv}^2=0$. Then $\sum_{u\to v}c_uc_v\,x_u^{\,k}x_v^{\,l}\,a_{uv}=0$ for $0\le k<q$ and $0\le l\le q$.
+\end{lemma}
+\begin{proof}
+Let $F$ be a polynomial over $\F$ in one variable $t$ of degree at most $|P|-1=2q$. Since the $x_u$ are independent variables, there is a derivation $\partial$ of $K$ with $\partial x_u=c_uF(x_u)$ for all~$u$. We claim that $\partial c_u=c_u^2F'(x_u)$. By the definition of~$c_u$ we have
+\[
+\frac{\partial c_u}{c_u}=\sum_{v\ne u}\frac{c_uF(x_u)+c_vF(x_v)}{x_u+x_v},\qquad\text{and}\qquad\sum_{v\ne u}\frac{c_vF(x_v)}{t+x_v}=\frac1{t+x_u}\Bigl(\frac{F(t)}{\prod_{v\ne u}(t+x_v)}+c_uF(x_u)\Bigr)
+\]
+is the partial fraction expansion of $F(t)/\prod_v(t+x_v)$ without the term for~$u$. The last expression is a difference quotient, because $c_uF(x_u)$ is the value of $F(t)/\prod_{v\ne u}(t+x_v)$ for $t=x_u$. So it has no pole at $t=x_u$, and its value there is the derivative of $F(t)/\prod_{v\ne u}(t+x_v)$ at~$x_u$, which is $c_uF'(x_u)+c_uF(x_u)\sum_{v\ne u}\frac1{x_u+x_v}$. This proves the claim.
+
+A derivation vanishes on squares. We apply $\partial$ with $F=t^{2l}$ to the assumption. Here $F'=0$, so $\partial c_u=0$ for all~$u$, and we get $\sum_{u\to v}c_uc_v^2\,x_v^{2l}\,a_{uv}^2=0$. Now we apply $\partial$ with $F=t^{2k+1}$. Here $\partial c_u=c_u^2x_u^{2k}$, and we get $\sum_{u\to v}c_u^2x_u^{2k}\,c_v^2x_v^{2l}\,a_{uv}^2=0$. This is the square of the sum in the lemma.
+\end{proof}
+\begin{proof}[Proof of Theorem~\ref{balanced}]
+\emph{Step 1. If $f\in S_{q,q}$ and $\Phi_T(f,f)=0$, then $f(x,y)$ is divisible by $x+y$.} The terms of $\Phi_T(f,f)$ do not change if we exchange $u$ and~$v$, and exactly one of the arcs $u\to v$ and $v\to u$ belongs to~$T$. If we write $x_u+x_v$ as a sum of two terms, we get
+\[
+0=\Phi_T(f,f)=\sum_{u\ne v}c_uc_v\,x_u\,f(x_u,x_v)f(x_v,x_u)=\sum_uc_u^2\,x_u\,f(x_u,x_u)^2 .
+\]
+In the last step we used that the sum over all $v$, including $v=u$, is $0$ by Lemma~\ref{interp}, because the polynomial $f(x_u,y)f(y,x_u)$ in $y$ has degree at most $2q-2$. The partial derivative with respect to $x_u$ is $0=c_u^2f(x_u,x_u)^2$. So the polynomial $f(t,t)$ of degree at most $2q-2$ has $2q+1$ zeros. Hence it is~$0$, and $x+y$ divides $f(x,y)$.
+
+\emph{Step 2.} Let $\Psi(f)=\sum_{u\to v}c_uc_v\,x_v\,\bigl((x_u+x_v)f(x_u,x_v)\bigr)^2$. \emph{If $f\in S_{q-1,q-1}$ and $\Psi(f)=0$, then $f=0$.} Suppose that $f\ne0$ has the smallest possible degree in~$x$. Lemma~\ref{der} with $a_{uv}=(x_u+x_v)f(x_u,x_v)$ shows that $\sum_{u\to v}c_uc_v(x_u+x_v)f(x_u,x_v)f'(x_v,x_u)=0$ for all $f'\in S_{q+1,q}$. For $f'=f$ this is $\Phi_T(f,f)=0$, and by Step~1 we have $f=(x+y)f_1$. Now $f'(x,y)=x\,f_1(y,x)$ gives $\Psi(f_1)=0$. This is a contradiction, since $f_1\ne0$ has a smaller degree in~$x$.
+
+\emph{Step 3.} Let $f\in S_{q,q}$ with $\Phi_T(f,f')=0$ for all $f'\in S_{q,q}$. Then $\Phi_T(f,f)=0$, so $f=(x+y)f_1$ with $f_1\in S_{q-1,q-1}$ by Step~1. For $f'(x,y)=x\,f_1(y,x)$, which is in $S_{q,q}$, we get $0=\Phi_T(f,f')=\Psi(f_1)$. So $f_1=0$ by Step~2.
+\end{proof}
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}
+\bibitem{ACNS} M.~Ajtai, V.~Chv\'atal, M.~M.~Newborn and E.~Szemer\'edi, Crossing-free subgraphs, \emph{Ann. Discrete Math.} 12 (1982), 9--12.
+\bibitem{AT} N.~Alm\'asi and G.~T\'oth, Improvement of the Crossing Lemma for independent crossings, arXiv:2612.35945, 2026.
+\bibitem{LD} J.~Alper et al., Leiden Declaration on Artificial Intelligence and Mathematics, June 2, 2026, doi:10.5281/zenodo.20302944; also arXiv:2609.35334.
+\bibitem{C} Ch.~Chojnacki (H.~Hanani), \"Uber wesentlich unpl\"attbare Kurven im dreidimensionalen Raume, \emph{Fund. Math.} 23 (1934), 135--142.
+\bibitem{F} R.~Forcade, Parity of paths and circuits in tournaments, \emph{Discrete Math.} 6 (1973), 115--118.
+\bibitem{H} P.~Hungerl\"ander, A crossing lemma with constant $\frac2{27}$, arXiv:2612.44886, 2026.
+\bibitem{L} F.~T.~Leighton, \emph{Complexity Issues in VLSI: Optimal Layouts for the Shuffle-Exchange Graph and Other Networks}, MIT Press, 1983.
+\bibitem{Ni} Z.~Nie, Crossing lemmas for the independent odd crossing number, preprint, version~3.0, December 28, 2026, \url{https://github.com/GhoulRabbit/independent-odd-crossing-lemmas}, commit b43fbfb.
+\bibitem{OAI} OpenAI, The crossing number of complete bipartite graphs, manuscript of September 23, 2026, published on October 6, 2026, \url{https://github.com/openai/math}, commit 0364b3e.
+\bibitem{OAIn} OpenAI, The crossing number of complete graphs, manuscript of September 23, 2026, published on October 6, 2026, \url{https://github.com/openai/math}, commit 0364b3e.
+\bibitem{R} L.~R\'edei, Ein kombinatorischer Satz, \emph{Acta Litt. Sci. Szeged} 7 (1934), 39--43.
+\bibitem{S} M.~Schaefer, The graph crossing number and its variants: a survey, \emph{Electron. J. Combin.}, Dynamic Survey DS21, ninth edition, 2026.
+\bibitem{SS} M.~Schaefer and D.~\v Stefankovi\v c, Crossing numbers of complete graphs: the independent odd crossing number, arXiv:2611.21516, 2026.
+\bibitem{Sch} T.~Schulze, Unbalanced tournament detectors for Harborth's conjecture, preprint, version~6.0.0, December 9, 2026, doi:10.5281/zenodo.24991549.
+\bibitem{Sch2} T.~Schulze, The crossing number of complete tripartite graphs, preprint, version~1.1.0, December 30, 2026, doi:10.5281/zenodo.25783301.
+\bibitem{T} W.~T.~Tutte, Toward a theory of crossing numbers, \emph{J. Combin. Theory} 8 (1970), 45--53.
+\bibitem{U} A.~Uyar, Crossing lemmas for independent odd crossings and graphs without short cycles, preprint, December 5, 2026, doi:10.5281/zenodo.24852165.
+\end{thebibliography}
+\end{document}
